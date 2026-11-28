@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>5 Brother’s Fitness Club – Simple Supplier Hisaab</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --yellow: #ffcc00;
+      --dark: #111;
+      --card: #1a1a1a;
+      --border: #333;
+      --muted: #888;
+      --red: #ff5252;
+      --green: #00e676;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 10px 40px;
+      font-size: 14px;
+    }
+    .brand {
+      background: linear-gradient(180deg, #2a2208, #111);
+      border: 1px solid var(--yellow);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .brand b { color: var(--yellow); font-size: 16px; letter-spacing: 0.5px; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h3 {
+      color: var(--yellow);
+      font-size: 13px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    input, select {
+      width: 100%;
+      background: #000;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    input:focus { outline: none; border-color: var(--yellow); }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; min-width: 0; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-yellow { background: var(--yellow); color: #000; }
+    .btn-dark { background: #2a2a2a; color: #fff; }
+    .btn-red { background: #3a1515; color: #ff8a80; }
+    .btn-green { background: #10301c; color: var(--green); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; }
+
+    .item-row {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .item-row .del {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #3a1515;
+      color: #ff8a80;
+      border: none;
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .item-total {
+      text-align: right;
+      font-size: 13px;
+      color: var(--yellow);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 13px;
+    }
+    .summary-line.big {
+      font-size: 16px;
+      font-weight: 800;
+      border-top: 1px solid #333;
+      margin-top: 6px;
+      padding-top: 10px;
+    }
+    .red { color: var(--red); }
+    .green { color: var(--green); }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* ===== BILL PREVIEW (Print style) ===== */
+    #billPreview {
+      display: none;
+      background: #fff;
+      color: #111;
+      padding: 20px 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    #billPreview.show { display: block; }
+
+    .bill-header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .bill-badge {
+      display: inline-block;
+      background: #ffcc00;
+      color: #000;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+    }
+    .bill-club {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+    .bill-addr {
+      font-size: 11px;
+      color: #555;
+    }
+    .bill-sep {
+      border: none;
+      border-top: 2px dashed #333;
+      margin: 10px 0;
+    }
+    .bill-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 4px 0;
+    }
+    .bill-info .label { color: #555; }
+    .bill-info .value { font-weight: 600; }
+    .bill-info .value.yellow { color: #b8860b; }
+
+    .prev-box {
+      background: #fff5f5;
+      border: 1px solid #ffc9c9;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+    .prev-box .title { font-weight: 700; color: #c92a2a; }
+    .prev-box .amt { float: right; font-weight: 800; color: #c92a2a; }
+
+    table.items {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+    table.items th {
+      text-align: left;
+      border-bottom: 2px solid #333;
+      padding: 6px 4px;
+      font-size: 11px;
+    }
+    table.items td {
+      padding: 6px 4px;
+      border-bottom: 1px solid #eee;
+    }
+    table.items .right { text-align: right; }
+    table.items .center { text-align: center; }
+
+    .no-items {
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed #ccc;
+    }
+
+    .totals {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .totals .line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    .totals .final {
+      font-size: 16px;
+      font-weight: 800;
+      color: #c92a2a;
+      border-top: 2px solid #333;
+      margin-top: 6px;
+      padding-top: 8px;
+    }
+
+    .sign-area {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      font-size: 11px;
+      color: #555;
+    }
+    .sign-area div { text-align: center; width: 45%; }
+    .sign-area .name { font-weight: 700; color: #111; margin-top: 4px; }
+
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .action-bar .btn { flex: 1; }
+
+    @media print {
+      body { background: #fff; padding: 0; max-width: none; }
+      .no-print { display: none !important; }
+      #billPreview { display: block !important; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========== INPUT FORM ========== -->
+  <div class="no-print">
+    <div class="brand">
+      <b>5 Brother’s Fitness Club</b>
+      <small>Simple Supplier Hisaab / Statement</small>
+    </div>
+
+    <!-- Supplier Details -->
+    <div class="card">
+      <h3>🏪 Supplier Details</h3>
+      <label>Supplier Name</label>
+      <input id="supplierName" placeholder="Mohit Thakur" value="" />
+      <div class="row">
+        <div>
+          <label>Mobile</label>
+          <input id="supplierMobile" type="tel" placeholder="+91 87563 09165" />
+        </div>
+        <div>
+          <label>Bill Date</label>
+          <input id="billDate" type="date" />
+        </div>
+      </div>
+    </div>
+
+    <!-- New Products -->
+    <div class="card">
+      <h3>📦 Naya Maal (Items)</h3>
+      <div id="itemsContainer"></div>
+      <button class="btn btn-dark" onclick="addItem()" style="margin-top:6px">+ Item Add Karo</button>
+    </div>
+
+    <!-- Previous Balance + Payment -->
+    <div class="card">
+      <h3>💰 Pichla Bakaya & Payment</h3>
+      <label>Is maal se pehle kitna bakaya tha? (₹)</label>
+      <input id="prevBalance" type="number" placeholder="18500" value="0" min="0" />
+
+      <label style="margin-top:8px">Beech mein koi payment diya? (optional)</label>
+      <div class="row">
+        <div>
+          <label>Last Payment Date</label>
+          <input id="lastPayDate" type="date" />
+        </div>
+        <div>
+          <label>Amount (₹)</label>
+          <input id="lastPayAmt" type="number" placeholder="0" value="0" min="0" />
+        </div>
+      </div>
+      <div class="muted" style="margin-top:4px">Agar payment nahi diya to date aur amount dono khali / 0 chhod do.</div>
+    </div>
+
+    <!-- Live Summary -->
+    <div class="card">
+      <h3>📊 Summary</h3>
+      <div class="summary-line">
+        <span>Naye maal ka total</span>
+        <span id="sumNew">₹0</span>
+      </div>
+      <div class="summary-line">
+        <span>+ Pichla bakaya</span>
+        <span id="sumPrev">₹0</span>
+      </div>
+      <div class="summary-line">
+        <span>− Payment diya</span>
+        <span id="sumPay" class="green">₹0</span>
+      </div>
+      <div class="summary-line big">
+        <span>Naya Due</span>
+        <span id="sumDue" class="red">₹0</span>
+      </div>
+    </div>
+
+    <button class="btn btn-yellow" onclick="generateBill()" style="margin-bottom:10px">
+      📄 Bill Generate Karo
+    </button>
+  </div>
+
+  <!-- ========== BILL PREVIEW ========== -->
+  <div id="billPreview">
+    <div class="bill-header">
+      <div class="bill-badge">SUPPLIER HISAB / STATEMENT</div>
+      <div class="bill-club">5 Brother’s Fitness Club</div>
+      <div class="bill-addr">उमराव खेड़ा, अकबरपुर, उन्नाव | Ph: 9140417259</div>
+    </div>
+
+    <hr class="bill-sep" />
+
+    <div class="bill-info">
+      <span class="label">Bill ID</span>
+      <span class="value yellow" id="pBillId">ST-XXXXX</span>
+    </div>
+    <div class="bill-info">
+      <span class="label">दिनांक</span>
+      <span class="value" id="pDate">--</span>
+    </div>
+    <div class="bill-info">
+      <span class="label">सप्लायर नाम</span>
+      <span class="value" id="pSupplier">--</span>
+    </div>
+    <div class="bill-info">
+      <span class="label">मोबाइल</span>
+      <span class="value" id="pMobile">--</span>
+    </div>
+
+    <hr class="bill-sep" />
+
+    <div style="font-weight:700; font-size:13px; margin-bottom:6px;">खरीदे गए आइटम्स का विवरण:</div>
+
+    <div class="prev-box" id="prevBox">
+      <span class="title">कुल पिछला बकाया (<span id="pPrevDate">--</span> तक)</span>
+      <span class="amt" id="pPrevAmt">₹0</span>
+      <div style="clear:both; font-size:11px; color:#666; margin-top:4px;" id="pPrevNote"></div>
+    </div>
+
+    <table class="items">
+      <thead>
+        <tr>
+          <th>विवरण (Item & Brand)</th>
+          <th class="center">मात्रा</th>
+          <th class="right">रेट (₹)</th>
+          <th class="right">कुल (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="pItemsBody">
+      </tbody>
+    </table>
+
+    <div class="no-items" id="noItemsMsg" style="display:none;">— इस बार कोई नया माल नहीं —</div>
+
+    <div class="totals">
+      <div class="line">
+        <span>इस बार के नए माल का कुल</span>
+        <span id="pNewTotal">₹0</span>
+      </div>
+      <div class="line">
+        <span>+ पिछला बकाया</span>
+        <span id="pPrevTotal">₹0</span>
+      </div>
+      <div class="line" id="payLine" style="display:none;">
+        <span>− Payment (<span id="pPayDate">--</span>)</span>
+        <span class="green" id="pPayAmt">₹0</span>
+      </div>
+      <div class="line">
+        <span>कुल देय राशि</span>
+        <span id="pGross">₹0</span>
+      </div>
+      <div class="line" style="font-size:12px; color:#666;">
+        <span>आखिरी भुगतान तिथि</span>
+        <span id="pLastPayDate">--</span>
+      </div>
+      <div class="line final">
+        <span>नया शेष बकाया (New Due):</span>
+        <span id="pFinalDue">₹0</span>
+      </div>
+    </div>
+
+    <div class="sign-area">
+      <div>
+        <div>Authorized Signature</div>
+        <div class="name">5 Brother’s Fitness Club</div>
+      </div>
+      <div>
+        <div>Supplier Signature</div>
+        <div class="name">Received & Verified</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action buttons after bill -->
+  <div class="action-bar no-print" id="actionBar" style="display:none;">
+    <button class="btn btn-dark" onclick="window.print()">🖨️ Print</button>
+    <button class="btn btn-green" onclick="downloadImage()">📷 Image Download</button>
+    <button class="btn btn-red" onclick="resetAll()">🔄 Reset</button>
+  </div>
+
+  <script>
+    // Set today's date
+    document.getElementById('billDate').valueAsDate = new Date();
+
+    let itemCount = 0;
+
+    function addItem(name = '', qty = '', rate = '') {
+      itemCount++;
+      const id = itemCount;
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.id = 'item-' + id;
+      div.innerHTML = `
+        <button class="del" onclick="removeItem(${id})">×</button>
+        <label>Item Name / Brand</label>
+        <input type="text" class="i-name" placeholder="e.g. Whey Protein 1kg" value="${name}" oninput="calc()" />
+        <div class="row">
+          <div>
+            <label>Quantity</label>
+            <input type="number" class="i-qty" placeholder="1" value="${qty}" min="0" step="any" oninput="calc()" />
+          </div>
+          <div>
+            <label>Rate (₹)</label>
+            <input type="number" class="i-rate" placeholder="0" value="${rate}" min="0" step="any" oninput="calc()" />
+          </div>
+        </div>
+        <div class="item-total">Total: ₹<span class="i-total">0</span></div>
+      `;
+      document.getElementById('itemsContainer').appendChild(div);
+      calc();
+    }
+
+    function removeItem(id) {
+      const el = document.getElementById('item-' + id);
+      if (el) el.remove();
+      calc();
+    }
+
+    function getItems() {
+      const rows = document.querySelectorAll('.item-row');
+      const items = [];
+      rows.forEach(row => {
+        const name = row.querySelector('.i-name').value.trim();
+        const qty = parseFloat(row.querySelector('.i-qty').value) || 0;
+        const rate = parseFloat(row.querySelector('.i-rate').value) || 0;
+        const total = qty * rate;
+        if (name || qty || rate) {
+          items.push({ name, qty, rate, total });
+        }
+      });
+      return items;
+    }
+
+    function calc() {
+      // Update each item total
+      document.querySelectorAll('.item-row').forEach(row => {
+        const qty = parseFloat(row.querySelector('.i-qty').value) || 0;
+        const rate = parseFloat(row.querySelector('.i-rate').value) || 0;
+        row.querySelector('.i-total').textContent = (qty * rate).toLocaleString('en-IN');
+      });
+
+      const items = getItems();
+      const newTotal = items.reduce((s, i) => s + i.total, 0);
+      const prev = parseFloat(document.getElementById('prevBalance').value) || 0;
+      const pay = parseFloat(document.getElementById('lastPayAmt').value) || 0;
+      const due = prev + newTotal - pay;
+
+      document.getElementById('sumNew').textContent = '₹' + newTotal.toLocaleString('en-IN');
+      document.getElementById('sumPrev').textContent = '₹' + prev.toLocaleString('en-IN');
+      document.getElementById('sumPay').textContent = '₹' + pay.toLocaleString('en-IN');
+      document.getElementById('sumDue').textContent = '₹' + due.toLocaleString('en-IN');
+    }
+
+    // Live calc on balance/payment change
+    document.getElementById('prevBalance').addEventListener('input', calc);
+    document.getElementById('lastPayAmt').addEventListener('input', calc);
+
+    function formatDate(d) {
+      if (!d) return '--';
+      const [y, m, day] = d.split('-');
+      return `${day}-${m}-${y}`;
+    }
+
+    function generateBill() {
+      const supplier = document.getElementById('supplierName').value.trim() || '—';
+      const mobile = document.getElementById('supplierMobile').value.trim() || '—';
+      const billDate = document.getElementById('billDate').value;
+      const prev = parseFloat(document.getElementById('prevBalance').value) || 0;
+      const payAmt = parseFloat(document.getElementById('lastPayAmt').value) || 0;
+      const payDate = document.getElementById('lastPayDate').value;
+      const items = getItems();
+
+      // Bill ID
+      const billId = 'ST-' + (Math.floor(Math.random() * 90000) + 10000);
+      document.getElementById('pBillId').textContent = billId;
+      document.getElementById('pDate').textContent = formatDate(billDate);
+      document.getElementById('pSupplier').textContent = supplier;
+      document.getElementById('pMobile').textContent = mobile.startsWith('+') ? mobile : (mobile ? '+91 ' + mobile : '—');
+
+      // Previous box
+      document.getElementById('pPrevDate').textContent = formatDate(billDate);
+      document.getElementById('pPrevAmt').textContent = '₹' + prev.toLocaleString('en-IN');
+      if (prev > 0) {
+        document.getElementById('prevBox').style.display = 'block';
+        document.getElementById('pPrevNote').textContent = payAmt > 0
+          ? `पुराना माल − पहले के भुगतान`
+          : `पिछला बकाया`;
+      } else {
+        document.getElementById('prevBox').style.display = 'none';
+      }
+
+      // Items table
+      const tbody = document.getElementById('pItemsBody');
+      tbody.innerHTML = '';
+      if (items.length === 0) {
+        document.getElementById('noItemsMsg').style.display = 'block';
+      } else {
+        document.getElementById('noItemsMsg').style.display = 'none';
+        items.forEach(it => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${it.name || '—'}</td>
+            <td class="center">${it.qty}</td>
+            <td class="right">${it.rate.toLocaleString('en-IN')}</td>
+            <td class="right">${it.total.toLocaleString('en-IN')}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      const newTotal = items.reduce((s, i) => s + i.total, 0);
+      const gross = prev + newTotal;
+      const finalDue = gross - payAmt;
+
+      document.getElementById('pNewTotal').textContent = '₹' + newTotal.toLocaleString('en-IN');
+      document.getElementById('pPrevTotal').textContent = '₹' + prev.toLocaleString('en-IN');
+      document.getElementById('pGross').textContent = '₹' + gross.toLocaleString('en-IN');
+      document.getElementById('pFinalDue').textContent = '₹' + finalDue.toLocaleString('en-IN');
+
+      // Payment line
+      if (payAmt > 0) {
+        document.getElementById('payLine').style.display = 'flex';
+        document.getElementById('pPayDate').textContent = formatDate(payDate);
+        document.getElementById('pPayAmt').textContent = '₹' + payAmt.toLocaleString('en-IN');
+        document.getElementById('pLastPayDate').textContent = formatDate(payDate);
+      } else {
+        document.getElementById('payLine').style.display = 'none';
+        document.getElementById('pLastPayDate').textContent = formatDate(billDate);
+      }
+
+      // Show bill + actions
+      document.getElementById('billPreview').classList.add('show');
+      document.getElementById('actionBar').style.display = 'flex';
+
+      // Scroll to bill
+      document.getElementById('billPreview').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function downloadImage() {
+      const el = document.getElementById('billPreview');
+      html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+        useCORS: true
+      }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Supplier-Hisab-' + document.getElementById('pBillId').textContent + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    function resetAll() {
+      if (!confirm('Sab clear karna hai?')) return;
+      document.getElementById('supplierName').value = '';
+      document.getElementById('supplierMobile').value = '';
+      document.getElementById('billDate').valueAsDate = new Date();
+      document.getElementById('prevBalance').value = 0;
+      document.getElementById('lastPayDate').value = '';
+      document.getElementById('lastPayAmt').value = 0;
+      document.getElementById('itemsContainer').innerHTML = '';
+      itemCount = 0;
+      document.getElementById('billPreview').classList.remove('show');
+      document.getElementById('actionBar').style.display = 'none';
+      calc();
+      addItem(); // one empty row
+    }
+
+    // Start with one empty item
+    addItem();
+  </script>
+</body>
+</html>
