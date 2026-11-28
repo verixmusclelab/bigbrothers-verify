@@ -21,25 +21,25 @@ header h1{color:#ffcc00;font-size:20px;font-weight:900;letter-spacing:.3px;line-
 header .addr{color:#aaa;font-size:12px;margin-top:6px}
 header .menu{color:#ffcc00;margin-top:8px;font-weight:800;font-size:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-a.tile{
+a.tile,button.tile-btn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:6px;min-height:120px;padding:16px 10px;
   background:#111;border:2px solid #333;border-radius:16px;
   text-decoration:none;color:#fff;font-weight:800;font-size:15px;
-  text-align:center;line-height:1.25;
+  text-align:center;line-height:1.25;cursor:pointer;font-family:inherit;
 }
-a.tile:active{transform:scale(.97);opacity:.9}
-a.tile .ico{font-size:32px;line-height:1}
-a.tile .sub{font-size:11px;color:#999;font-weight:500}
+a.tile:active,button.tile-btn:active{transform:scale(.97);opacity:.9}
+a.tile .ico,button.tile-btn .ico{font-size:32px;line-height:1}
+a.tile .sub,button.tile-btn .sub{font-size:11px;color:#999;font-weight:500}
 a.tile.gold{border-color:#ffcc00;background:#1a1600;color:#ffcc00}
 a.tile.blue{border-color:#4db8ff;background:#0a1520;color:#4db8ff}
 a.tile.green{border-color:#00ff66;background:#0a1a10;color:#00ff66}
 a.tile.orange{border-color:#ff9900;background:#1a1000;color:#ff9900}
 a.tile.purple{border-color:#c084fc;background:#150a20;color:#c084fc}
 a.tile.pink{border-color:#f472b6;background:#1a0a14;color:#f472b6}
-a.tile.red{border-color:#ff5555;background:#1a0808;color:#ff6666}
+a.tile.red,button.tile-btn.red{border-color:#ff5555;background:#1a0808;color:#ff6666}
 a.tile.cyan{border-color:#22d3ee;background:#061a1f;color:#22d3ee}
-a.full{grid-column:1/-1;min-height:72px;flex-direction:row;gap:12px;font-size:16px}
+a.full,button.full{grid-column:1/-1;min-height:72px;flex-direction:row;gap:12px;font-size:16px}
 footer{text-align:center;margin-top:20px;color:#555;font-size:11px}
 .sec-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:11px;color:#888}
 .sec-bar button{background:#222;border:1px solid #ffcc00;color:#ffcc00;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer}
@@ -48,6 +48,38 @@ body.staff .adm{display:flex!important}
 body.staff .sec-bar{display:flex!important}
 .grid.pubgrid{grid-template-columns:1fr}
 body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
+
+/* WhatsApp Due Reminder Modal */
+.wa-modal-ov{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
+  z-index:9999;align-items:center;justify-content:center;padding:14px;
+}
+.wa-modal-ov.open{display:flex}
+.wa-modal-box{
+  width:100%;max-width:460px;background:#121212;border:2px solid #ffcc00;
+  border-radius:16px;padding:16px;max-height:90vh;overflow-y:auto;
+}
+.wa-modal-top{
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid #2b2b2b;padding-bottom:10px;margin-bottom:12px;
+}
+.wa-modal-top h3{color:#ffcc00;font-size:16px;font-weight:800}
+.wa-close{background:none;border:0;color:#ff6666;font-size:22px;font-weight:900;cursor:pointer}
+.wa-fg{margin-bottom:10px}
+.wa-fg label{display:block;font-size:12px;color:#ccc;margin-bottom:4px;font-weight:700}
+.wa-fc{
+  width:100%;background:#090909;border:1px solid #3d3d3d;color:#fff;
+  border-radius:10px;padding:10px;font-size:13px;font-family:inherit;
+}
+.wa-preview{
+  width:100%;min-height:130px;background:#090909;border:1px solid #333;
+  color:#e5e5e5;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.45;
+  resize:vertical;font-family:inherit;
+}
+.wa-send-btn{
+  width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;
+  background:#25D366;color:#000;font-size:14px;font-weight:900;cursor:pointer;
+}
 </style>
 </head>
 <body>
@@ -124,6 +156,10 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
       Fees Pending
       <span class="sub">🔒 बकाया · Expire list</span>
     </a>
+    <button type="button" class="tile-btn adm red full" onclick="openDueWhatsappModal()">
+      <span class="ico">📲</span>
+      <span>Fees Baaki / Absent WhatsApp<br><span class="sub">🔒 फीस बकाया व जिम न आने वाले को WhatsApp संदेश भेजें</span></span>
+    </button>
     <a class="tile adm orange" href="supplement-baaki.html" data-lock="1">
       <span class="ico">🧴</span>
       Supplement Baaki
@@ -149,6 +185,46 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
 
   <footer>5 Brother's Fitness Club · Welcome</footer>
 </div>
+
+<!-- WHATSAPP DUE & ABSENT REMINDER MODAL -->
+<div class="wa-modal-ov" id="waDueModal">
+  <div class="wa-modal-box">
+    <div class="wa-modal-top">
+      <h3>📲 Fees Baaki WhatsApp Msg</h3>
+      <button type="button" class="wa-close" onclick="closeDueWhatsappModal()">&times;</button>
+    </div>
+
+    <div class="wa-fg">
+      <label>Saved Member चुनें (वैकल्पिक)</label>
+      <select class="wa-fc" id="waMemberSelect" onchange="fillSelectedMember()">
+        <option value="">-- मैन्युअल विवरण भरें --</option>
+      </select>
+    </div>
+
+    <div class="wa-fg">
+      <label>सदस्य का नाम</label>
+      <input type="text" class="wa-fc" id="waMemberName" placeholder="सदस्य का नाम" oninput="updateDueMessagePreview()">
+    </div>
+
+    <div class="wa-fg">
+      <label>WhatsApp मोबाइल नंबर (10 अंक) *</label>
+      <input type="tel" class="wa-fc" id="waMemberPhone" maxlength="12" placeholder="जैसे: 9876543210">
+    </div>
+
+    <div class="wa-fg">
+      <label>सदस्य कितने दिन जिम आए हैं? *</label>
+      <input type="number" class="wa-fc" id="waDaysAttended" min="1" max="31" value="15" oninput="updateDueMessagePreview()">
+    </div>
+
+    <div class="wa-fg">
+      <label>संदेश प्रीव्यू</label>
+      <textarea class="wa-preview" id="waMessageText"></textarea>
+    </div>
+
+    <button type="button" class="wa-send-btn" onclick="sendDueWhatsappMessage()">WhatsApp पर संदेश भेजें</button>
+  </div>
+</div>
+
 <script>
 document.querySelectorAll("a.tile[data-lock]").forEach(function (a) {
   a.addEventListener("click", async function (e) {
@@ -198,6 +274,81 @@ async function doLogout() {
     try{ if(typeof bfcIsAdmin==="function" && await bfcIsAdmin()) setStaff(true); }catch(e){}
   })();
 })();
+
+function buildDueMessage(name, days) {
+  var safeDays = Number(days) > 0 ? Number(days) : 1;
+  var greeting = name ? "नमस्ते " + name + ",
+" : "";
+  return (
+    greeting +
+    "आपकी जिम Membership पहले ही खत्म हो चुकी है आप " +
+    safeDays +
+    " दिन आ चुके है कृपया जिम ऑनर को इसकी जानकारी दे कि कब तक फीस बकाया जमा करेंगे उस बात की जानकारी आप सभी को पहले दिन ही दी जाती है कि आप 1 दिन आए या फिर 30 फीस पूरी महीने कृपया जिम आकर फीस जमा करे"
+  );
+}
+
+function populateSavedMembers() {
+  var sel = document.getElementById("waMemberSelect");
+  sel.innerHTML = '<option value="">-- मैन्युअल विवरण भरें --</option>';
+  try {
+    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
+    members.forEach(function (m, idx) {
+      var opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = (m.name || "Member") + (m.phone ? " (" + m.phone + ")" : "");
+      sel.appendChild(opt);
+    });
+  } catch (e) {}
+}
+
+function fillSelectedMember() {
+  var idx = document.getElementById("waMemberSelect").value;
+  if (idx === "") return;
+  try {
+    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
+    var m = members[Number(idx)];
+    if (m) {
+      document.getElementById("waMemberName").value = m.name || "";
+      document.getElementById("waMemberPhone").value = (m.phone || "").replace(/\D/g, "");
+      if (m.daysAttended) {
+        document.getElementById("waDaysAttended").value = m.daysAttended;
+      }
+      updateDueMessagePreview();
+    }
+  } catch (e) {}
+}
+
+function updateDueMessagePreview() {
+  var name = document.getElementById("waMemberName").value.trim();
+  var days = document.getElementById("waDaysAttended").value;
+  document.getElementById("waMessageText").value = buildDueMessage(name, days);
+}
+
+function openDueWhatsappModal() {
+  populateSavedMembers();
+  updateDueMessagePreview();
+  document.getElementById("waDueModal").classList.add("open");
+}
+
+function closeDueWhatsappModal() {
+  document.getElementById("waDueModal").classList.remove("open");
+}
+
+function sendDueWhatsappMessage() {
+  var rawPhone = document.getElementById("waMemberPhone").value.replace(/\D/g, "");
+  if (rawPhone.length < 10) {
+    alert("कृपया सही 10 अंकों का WhatsApp नंबर दर्ज करें।");
+    return;
+  }
+  var phoneWithCode = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
+  var msg = document.getElementById("waMessageText").value.trim();
+  if (!msg) {
+    updateDueMessagePreview();
+    msg = document.getElementById("waMessageText").value.trim();
+  }
+  var url = "https://wa.me/" + phoneWithCode + "?text=" + encodeURIComponent(msg);
+  window.open(url, "_blank", "noopener,noreferrer");
+}
 </script>
 </body>
 </html>
