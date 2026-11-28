@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>5 Brother’s – Monthly Collection Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --yellow: #ffcc00;
+      --bg: #0a0a0a;
+      --card: #141414;
+      --border: #2a2a2a;
+      --muted: #888;
+      --green: #00e676;
+      --red: #ff5252;
+      --blue: #448aff;
+      --purple: #b388ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      background: var(--bg);
+      color: #fff;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 10px 50px;
+      font-size: 14px;
+    }
+    .brand {
+      background: linear-gradient(180deg, #2a2208, #111);
+      border: 1px solid var(--yellow);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .brand b { color: var(--yellow); font-size: 15px; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    h3 {
+      color: var(--yellow);
+      font-size: 13px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    input, select, textarea {
+      width: 100%;
+      background: #000;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 9px 10px;
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--yellow); }
+
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; min-width: 0; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-yellow { background: var(--yellow); color: #000; }
+    .btn-dark { background: #2a2a2a; color: #fff; }
+    .btn-green { background: #10301c; color: var(--green); }
+    .btn-blue { background: #0d1f3c; color: var(--blue); }
+    .btn-purple { background: #1e1030; color: var(--purple); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; width: auto; }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sum-box {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .sum-box .label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .sum-box .value { font-size: 18px; font-weight: 800; }
+    .sum-box .count { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sum-box.admission .value { color: var(--yellow); }
+    .sum-box.fees .value { color: var(--green); }
+    .sum-box.supp .value { color: var(--purple); }
+    .sum-box.total {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #1a1500, #111);
+      border-color: var(--yellow);
+    }
+    .sum-box.total .value { color: var(--yellow); font-size: 22px; }
+
+    /* Month selector */
+    .month-bar {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .month-bar select { margin: 0; flex: 1; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+      background: #111;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+    }
+    .tab.active {
+      background: var(--yellow);
+      color: #000;
+    }
+
+    /* Entry list */
+    .entry {
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    .entry .left { flex: 1; }
+    .entry .amt { font-weight: 700; }
+    .entry .date { font-size: 11px; color: var(--muted); }
+    .entry .del {
+      background: #3a1515;
+      color: #ff8a80;
+      border: none;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+      font-size: 13px;
+    }
+
+    /* Chart */
+    .chart-box {
+      background: #111;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .badge-adm { background: #3a3000; color: var(--yellow); }
+    .badge-fees { background: #0a2a15; color: var(--green); }
+    .badge-supp { background: #1e1030; color: var(--purple); }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .filter-row input { margin: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="brand">
+    <b>5 Brother’s Fitness Club</b>
+    <small>Monthly Collection & Growth Dashboard</small>
+  </div>
+
+  <!-- Month Selector -->
+  <div class="card">
+    <div class="month-bar">
+      <select id="monthSelect" onchange="changeMonth()"></select>
+      <button class="btn btn-dark btn-sm" onclick="goCurrent()">Aaj ka</button>
+    </div>
+
+    <!-- Live Summary -->
+    <div class="summary-grid">
+      <div class="sum-box admission">
+        <div class="label">New Admissions</div>
+        <div class="value" id="sumAdmAmt">₹0</div>
+        <div class="count" id="sumAdmCount">0 members</div>
+      </div>
+      <div class="sum-box fees">
+        <div class="label">Fees Collection</div>
+        <div class="value" id="sumFeesAmt">₹0</div>
+        <div class="count" id="sumFeesCount">0 payments</div>
+      </div>
+      <div class="sum-box supp">
+        <div class="label">Supplement Sale</div>
+        <div class="value" id="sumSuppAmt">₹0</div>
+        <div class="count" id="sumSuppCount">0 sales</div>
+      </div>
+      <div class="sum-box total">
+        <div class="label">TOTAL COLLECTION</div>
+        <div class="value" id="sumTotal">₹0</div>
+        <div class="count" id="sumPeriod">1 – 29 Nov 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('add')">+ Add</button>
+    <button class="tab" onclick="showTab('list')">List</button>
+    <button class="tab" onclick="showTab('graph')">Graph</button>
+    <button class="tab" onclick="showTab('old')">Purana Data</button>
+  </div>
+
+  <!-- ========== ADD TAB ========== -->
+  <div id="tab-add" class="section active">
+    <div class="card">
+      <h3>➕ Naya Entry Add Karo</h3>
+
+      <label>Type</label>
+      <select id="entryType" onchange="toggleFields()">
+        <option value="admission">New Admission</option>
+        <option value="fees">Fees Payment</option>
+        <option value="supplement">Supplement Sale</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="entryDate" />
+        </div>
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="entryAmt" placeholder="0" min="0" />
+        </div>
+      </div>
+
+      <div id="nameField">
+        <label id="nameLabel">Member Name (optional)</label>
+        <input type="text" id="entryName" placeholder="Name / Note" />
+      </div>
+
+      <button class="btn btn-yellow" onclick="addEntry()">Save Entry</button>
+    </div>
+  </div>
+
+  <!-- ========== LIST TAB ========== -->
+  <div id="tab-list" class="section">
+    <div class="card">
+      <h3>📋 Entries List</h3>
+
+      <div class="filter-row">
+        <select id="filterType" onchange="renderList()" style="flex:1; margin:0;">
+          <option value="all">Sab dikhao</option>
+          <option value="admission">Sirf Admission</option>
+          <option value="fees">Sirf Fees</option>
+          <option value="supplement">Sirf Supplement</option>
+        </select>
+        <input type="date" id="filterDate" onchange="renderList()" style="flex:1; margin:0;" title="Date filter (optional)" />
+      </div>
+
+      <div id="entriesList"></div>
+    </div>
+  </div>
+
+  <!-- ========== GRAPH TAB ========== -->
+  <div id="tab-graph" class="section">
+    <div class="card">
+      <h3>📈 Month-wise Growth</h3>
+      <div class="chart-box">
+        <canvas id="growthChart" height="220"></canvas>
+      </div>
+      <div style="margin-top:12px; font-size:12px; color:var(--muted);" id="growthNote">
+        Last 6 months ka comparison
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📊 Category Breakdown (Current Month)</h3>
+      <div class="chart-box">
+        <canvas id="pieChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== OLD DATA TAB ========== -->
+  <div id="tab-old" class="section">
+    <div class="card">
+      <h3>🕰️ Purana Data (App se pehle ka)</h3>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Jo admissions / fees / supplement pehle ho chuka hai, yahan daalo.  
+        1 mahine ka data daalne ke liye ready hai.
+      </p>
+
+      <label>Month (Purana)</label>
+      <select id="oldMonth"></select>
+
+      <label>Type</label>
+      <select id="oldType">
+        <option value="admission">New Admission</option>
+        <option value="fees">Fees Payment</option>
+        <option value="supplement">Supplement Sale</option>
+      </select>
+
+      <div class="row">
+        <div>
+          <label>Date</label>
+          <input type="date" id="oldDate" />
+        </div>
+        <div>
+          <label>Amount (₹)</label>
+          <input type="number" id="oldAmt" placeholder="0" min="0" />
+        </div>
+      </div>
+
+      <label>Note / Name (optional)</label>
+      <input type="text" id="oldName" placeholder="Optional" />
+
+      <button class="btn btn-blue" onclick="addOldEntry()">Purana Data Save Karo</button>
+    </div>
+
+    <div class="card">
+      <h3>Saved Purana Entries</h3>
+      <div id="oldList"></div>
+    </div>
+  </div>
+
+  <script>
+    // ================== DATA ==================
+    const STORAGE_KEY = 'bb_monthly_collection_v1';
+
+    let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"entries":[]}');
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // ================== MONTH HELPERS ==================
+    function getMonthKey(d = new Date()) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function monthLabel(key) {
+      const [y, m] = key.split('-');
+      const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return names[parseInt(m) - 1] + ' ' + y;
+    }
+
+    function populateMonthSelect() {
+      const sel = document.getElementById('monthSelect');
+      const oldSel = document.getElementById('oldMonth');
+      sel.innerHTML = '';
+      oldSel.innerHTML = '';
+
+      const now = new Date();
+      // last 12 months + current
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = getMonthKey(d);
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = monthLabel(key);
+        if (i === 0) opt.selected = true;
+        sel.appendChild(opt);
+
+        const opt2 = opt.cloneNode(true);
+        oldSel.appendChild(opt2);
+      }
+    }
+
+    let currentMonth = getMonthKey();
+
+    function changeMonth() {
+      currentMonth = document.getElementById('monthSelect').value;
+      renderAll();
+    }
+
+    function goCurrent() {
+      currentMonth = getMonthKey();
+      document.getElementById('monthSelect').value = currentMonth;
+      renderAll();
+    }
+
+    // ================== TABS ==================
+    function showTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelector(`.tab[onclick="showTab('${name}')"]`).classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'graph') renderCharts();
+      if (name === 'list') renderList();
+      if (name === 'old') renderOldList();
+    }
+
+    // ================== ADD ENTRY ==================
+    document.getElementById('entryDate').valueAsDate = new Date();
+
+    function toggleFields() {
+      // nothing special for now
+    }
+
+    function addEntry() {
+      const type = document.getElementById('entryType').value;
+      const date = document.getElementById('entryDate').value;
+      const amt = parseFloat(document.getElementById('entryAmt').value) || 0;
+      const name = document.getElementById('entryName').value.trim();
+
+      if (!date || amt <= 0) {
+        alert('Date aur Amount zaroori hai');
+        return;
+      }
+
+      data.entries.push({
+        id: Date.now() + Math.random(),
+        type,
+        date,
+        amount: amt,
+        name,
+        month: date.substring(0, 7),
+        isOld: false
+      });
+      save();
+      document.getElementById('entryAmt').value = '';
+      document.getElementById('entryName').value = '';
+      renderAll();
+      alert('Entry save ho gayi ✓');
+    }
+
+    function addOldEntry() {
+      const type = document.getElementById('oldType').value;
+      const date = document.getElementById('oldDate').value;
+      const amt = parseFloat(document.getElementById('oldAmt').value) || 0;
+      const name = document.getElementById('oldName').value.trim();
+      const month = document.getElementById('oldMonth').value;
+
+      if (!date || amt <= 0) {
+        alert('Date aur Amount zaroori hai');
+        return;
+      }
+
+      data.entries.push({
+        id: Date.now() + Math.random(),
+        type,
+        date,
+        amount: amt,
+        name,
+        month: date.substring(0, 7),
+        isOld: true
+      });
+      save();
+      document.getElementById('oldAmt').value = '';
+      document.getElementById('oldName').value = '';
+      renderOldList();
+      renderAll();
+      alert('Purana data save ho gaya ✓');
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('Delete karna hai?')) return;
+      data.entries = data.entries.filter(e => e.id !== id);
+      save();
+      renderAll();
+      renderList();
+      renderOldList();
+    }
+
+    // ================== RENDER SUMMARY ==================
+    function getMonthEntries(monthKey) {
+      return data.entries.filter(e => e.month === monthKey);
+    }
+
+    function renderSummary() {
+      const entries = getMonthEntries(currentMonth);
+      let admAmt = 0, admCount = 0;
+      let feesAmt = 0, feesCount = 0;
+      let suppAmt = 0, suppCount = 0;
+
+      entries.forEach(e => {
+        if (e.type === 'admission') { admAmt += e.amount; admCount++; }
+        else if (e.type === 'fees') { feesAmt += e.amount; feesCount++; }
+        else if (e.type === 'supplement') { suppAmt += e.amount; suppCount++; }
+      });
+
+      const total = admAmt + feesAmt + suppAmt;
+
+      document.getElementById('sumAdmAmt').textContent = '₹' + admAmt.toLocaleString('en-IN');
+      document.getElementById('sumAdmCount').textContent = admCount + ' members';
+      document.getElementById('sumFeesAmt').textContent = '₹' + feesAmt.toLocaleString('en-IN');
+      document.getElementById('sumFeesCount').textContent = feesCount + ' payments';
+      document.getElementById('sumSuppAmt').textContent = '₹' + suppAmt.toLocaleString('en-IN');
+      document.getElementById('sumSuppCount').textContent = suppCount + ' sales';
+      document.getElementById('sumTotal').textContent = '₹' + total.toLocaleString('en-IN');
+
+      // period text
+      const [y, m] = currentMonth.split('-');
+      const lastDay = new Date(y, m, 0).getDate();
+      const today = new Date();
+      const isCurrent = currentMonth === getMonthKey();
+      const endDay = isCurrent ? today.getDate() : lastDay;
+      document.getElementById('sumPeriod').textContent = `1 – ${endDay} ${monthLabel(currentMonth)}`;
+    }
+
+    // ================== LIST ==================
+    function renderList() {
+      const filterType = document.getElementById('filterType').value;
+      const filterDate = document.getElementById('filterDate').value;
+      let entries = getMonthEntries(currentMonth);
+
+      if (filterType !== 'all') entries = entries.filter(e => e.type === filterType);
+      if (filterDate) entries = entries.filter(e => e.date === filterDate);
+
+      entries.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+
+      const box = document.getElementById('entriesList');
+      if (entries.length === 0) {
+        box.innerHTML = '<div class="empty">Is month mein koi entry nahi</div>';
+        return;
+      }
+
+      box.innerHTML = entries.map(e => {
+        const badge = e.type === 'admission' ? '<span class="badge badge-adm">ADM</span>' :
+                      e.type === 'fees' ? '<span class="badge badge-fees">FEES</span>' :
+                      '<span class="badge badge-supp">SUPP</span>';
+        return `
+          <div class="entry">
+            <div class="left">
+              <div>${badge} ${e.name || '—'}</div>
+              <div class="date">${e.date.split('-').reverse().join('-')}</div>
+            </div>
+            <div class="amt" style="color:${e.type==='admission'? 'var(--yellow)': e.type==='fees'? 'var(--green)':'var(--purple)'}">
+              ₹${e.amount.toLocaleString('en-IN')}
+            </div>
+            <button class="del" onclick="deleteEntry(${e.id})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOldList() {
+      const entries = data.entries.filter(e => e.isOld).sort((a,b) => b.date.localeCompare(a.date));
+      const box = document.getElementById('oldList');
+      if (entries.length === 0) {
+        box.innerHTML = '<div class="empty">Abhi koi purana data nahi</div>';
+        return;
+      }
+      box.innerHTML = entries.map(e => {
+        const badge = e.type === 'admission' ? '<span class="badge badge-adm">ADM</span>' :
+                      e.type === 'fees' ? '<span class="badge badge-fees">FEES</span>' :
+                      '<span class="badge badge-supp">SUPP</span>';
+        return `
+          <div class="entry">
+            <div class="left">
+              <div>${badge} ${e.name || '—'} <small style="color:#666">(${monthLabel(e.month)})</small></div>
+              <div class="date">${e.date.split('-').reverse().join('-')}</div>
+            </div>
+            <div class="amt">₹${e.amount.toLocaleString('en-IN')}</div>
+            <button class="del" onclick="deleteEntry(${e.id})">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ================== CHARTS ==================
+    let growthChart = null;
+    let pieChart = null;
+
+    function renderCharts() {
+      // Growth chart - last 6 months
+      const months = [];
+      const totals = [];
+      const now = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = getMonthKey(d);
+        months.push(monthLabel(key).split(' ')[0]);
+        const ents = getMonthEntries(key);
+        const t = ents.reduce((s, e) => s + e.amount, 0);
+        totals.push(t);
+      }
+
+      if (growthChart) growthChart.destroy();
+      growthChart = new Chart(document.getElementById('growthChart'), {
+        type: 'bar',
+        data: {
+          labels: months,
+          datasets: [{
+            label: 'Total Collection (₹)',
+            data: totals,
+            backgroundColor: '#ffcc00',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { color: '#888' }, grid: { color: '#222' } },
+            x: { ticks: { color: '#888' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // Pie chart - current month
+      const ents = getMonthEntries(currentMonth);
+      let adm = 0, fees = 0, supp = 0;
+      ents.forEach(e => {
+        if (e.type === 'admission') adm += e.amount;
+        else if (e.type === 'fees') fees += e.amount;
+        else supp += e.amount;
+      });
+
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(document.getElementById('pieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Admission', 'Fees', 'Supplement'],
+          datasets: [{
+            data: [adm, fees, supp],
+            backgroundColor: ['#ffcc00', '#00e676', '#b388ff'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#ccc', boxWidth: 12 } }
+          }
+        }
+      });
+    }
+
+    // ================== INIT ==================
+    function renderAll() {
+      renderSummary();
+      if (document.getElementById('tab-list').classList.contains('active')) renderList();
+      if (document.getElementById('tab-graph').classList.contains('active')) renderCharts();
+    }
+
+    populateMonthSelect();
+    renderAll();
+  </script>
+</body>
+</html>
