@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>5BFC — Monthly Collection</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="auth-gate.js" data-mode="ondemand"></script>
+<script src="bfc-collect.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#080808;color:#fff;padding:12px;max-width:540px;margin:0 auto}
+a.home{display:inline-block;background:#ffcc00;color:#000;text-decoration:none;font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px}
+h1{color:#ffcc00;font-size:18px;text-align:center;margin:10px 0}
+input[type=month]{width:100%;background:#181818;border:1.5px solid #ffcc00;color:#fff;padding:10px;border-radius:8px;font-size:15px;margin-bottom:10px}
+.box{background:#141414;border:1.5px solid #333;border-radius:12px;padding:12px;margin-bottom:10px}
+.box h3{font-size:12px;color:#ffcc00;margin-bottom:8px}
+.big{text-align:center;border-color:#ffcc00}.big b{display:block;font-size:30px;color:#00ff99}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{background:#0e0e0e;border-radius:8px;padding:9px;text-align:center;font-size:11px;color:#aaa}.st b{display:block;font-size:17px;color:#fff;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 3px;text-align:right;border-bottom:1px solid #2a2a2a}th:first-child,td:first-child{text-align:left}th{color:#ffcc00;font-size:11px}
+.red{color:#ff6666!important}.gold{color:#ffcc00!important}.green{color:#00ff99!important}
+.btn{display:block;text-align:center;text-decoration:none;background:#222;border:1.5px solid #ffcc00;color:#ffcc00;font-weight:800;padding:11px;border-radius:8px;margin-top:8px;font-size:13px}
+.muted{color:#777;font-size:10px;text-align:center;margin-top:6px}
+#gate{display:none;text-align:center;padding:40px 10px;color:#ffcc00}
+</style></head><body>
+<a class="home" href="app.html">⬅ Home</a>
+<h1>📈 Monthly Collection</h1>
+<div id="gate">🔒 Admin login ज़रूरी है</div>
+<div id="main" style="display:none">
+<input type="month" id="mon" onchange="render()">
+<div class="box big"><span class="muted" style="margin:0">इस महीने कुल जमा (Admission + Fees + Supplement)</span><b id="tAll">₹0</b></div>
+<div class="two">
+  <div class="st">💵 Cash मिला<b id="tCash" class="green">₹0</b></div>
+  <div class="st">📱 Online मिला<b id="tOn" class="gold">₹0</b></div>
+</div>
+<div class="box" style="margin-top:10px"><h3>कहाँ से कितना आया</h3>
+<table><tr><th>स्रोत</th><th>Entry</th><th>Cash</th><th>Online</th><th>कुल</th></tr><tbody id="rows"></tbody></table></div>
+<div class="box"><h3>🧴 Supplement उधार — अभी बाकी (Live)</h3>
+<div class="two"><div class="st">कुल बाकी<b id="sDue" class="red">₹0</b></div><div class="st">उधार Entry (बाकी)<b id="sCnt">0</b></div></div>
+<div class="muted" id="sLate"></div>
+<a class="btn" href="supplement-udhar.html">📒 Udhar Register खोलें</a></div>
+<div class="box"><h3>💰 जिम Members की Fees</h3>
+<a class="btn" style="margin-top:0" href="fees-pending.html">💰 Fees Pending / बकाया देखें</a></div>
+</div>
+<script>
+const ADMIN_PIN="5555";
+let LEDGER=[], SUPP=[], db=null;
+const num=x=>{const n=Number(x);return isNaN(n)?0:n}, rs=n=>"₹"+Math.round(num(n)).toLocaleString("en-IN");
+const isOn=m=>/online|upi/i.test(m||"");
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return []}}
+function merge(a,b){const m=new Map();a.concat(b).forEach(x=>{if(x&&x.id)m.set(x.id,x)});return [...m.values()]}
+function render(){
+  const mon=document.getElementById("mon").value; if(!mon) return;
+  const rows=LEDGER.map(e=>({t:e.type==="admission"?"admission":"fees",a:num(e.amount),on:isOn(e.mode),d:e.date}));
+  SUPP.forEach(r=>(r.payments||[]).forEach(p=>rows.push({t:"supp",a:num(p.amt),on:isOn(p.mode),d:p.date})));
+  const names={admission:"📝 Admission",fees:"💳 Fees",supp:"🧴 Supplement"}, agg={admission:[0,0,0],fees:[0,0,0],supp:[0,0,0]};
+  rows.filter(x=>String(x.d||"").slice(0,7)===mon).forEach(x=>{const g=agg[x.t];g[0]++;g[x.on?2:1]+=x.a;});
+  let cash=0,on=0,h="";
+  Object.keys(agg).forEach(k=>{const g=agg[k];cash+=g[1];on+=g[2];h+=`<tr><td>${names[k]}</td><td>${g[0]}</td><td>${rs(g[1])}</td><td>${rs(g[2])}</td><td><b>${rs(g[1]+g[2])}</b></td></tr>`;});
+  document.getElementById("rows").innerHTML=h;
+  document.getElementById("tCash").textContent=rs(cash);document.getElementById("tOn").textContent=rs(on);document.getElementById("tAll").textContent=rs(cash+on);
+  const pend=SUPP.filter(r=>num(r.due)>0), today=new Date();today.setHours(0,0,0,0);
+  const late=pend.filter(r=>r.promise&&new Date(r.promise+"T00:00:00")<today).length;
+  document.getElementById("sDue").textContent=rs(pend.reduce((s,r)=>s+num(r.due),0));
+  document.getElementById("sCnt").textContent=pend.length;
+  document.getElementById("sLate").textContent=late?("⏰ "+late+" की वादा तारीख निकल चुकी"):"";
+}
+function start(){
+  const d=new Date();document.getElementById("mon").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  LEDGER=lsGet("5BFC_COLLECTIONS");SUPP=lsGet("5BFC_SUPP_CREDIT");
+  document.getElementById("main").style.display="block";document.getElementById("gate").style.display="none";render();
+  try{
+    if(typeof firebase!=="undefined"){
+      if(!firebase.apps.length)firebase.initializeApp({apiKey:"AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",authDomain:"brother-s-fitness-club.firebaseapp.com",projectId:"brother-s-fitness-club",storageBucket:"brother-s-fitness-club.firebasestorage.app",messagingSenderId:"781489019006",appId:"1:781489019006:web:4a230698f2195e7208202f"});
+      db=firebase.firestore();
+      db.collection("gym_collections").onSnapshot(s=>{LEDGER=merge(LEDGER,s.docs.map(d=>d.data()));render()},()=>{});
+      db.collection("supplement_credit").onSnapshot(s=>{SUPP=s.docs.map(d=>d.data());render()},()=>{});
+    }
+  }catch(e){console.warn(e)}
+}
+(async function(){
+  let ok=false;
+  try{ if(typeof bfcIsAdmin==="function"){ ok=await bfcIsAdmin(); if(!ok&&typeof bfcLogin==="function") ok=await bfcLogin(); } else { ok=(prompt("Admin PIN:")===ADMIN_PIN); } }catch(e){}
+  if(ok) start(); else document.getElementById("gate").style.display="block";
+})();
+</script></body></html>

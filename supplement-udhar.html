@@ -772,10 +772,11 @@ function receiptHTML(r){
     <td>${rs(x.mrp)}</td><td>${rs(x.price)}</td><td><b>${rs(x.price*x.qty)}</b></td></tr>`).join("");
   const save = Math.max(0, r.totalMrp - r.total);
   const isDue = r.due > 0;
+  const settled = !isDue && !!(r.settledAt || (r.payments||[]).length > 1);
   return `<div class="receipt-card">
     <div class="wm">5 Brother's Fitness Club</div>
     <div class="rh">
-      <div style="background:#ffcc00;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;display:inline-block">SUPPLEMENT ${isDue?"UDHAR ":""}RECEIPT</div>
+      <div style="background:#ffcc00;font-size:10px;font-weight:800;padding:2px 8px;border-radius:10px;display:inline-block">${settled?"FULL & FINAL ":""}SUPPLEMENT ${isDue?"UDHAR ":""}RECEIPT</div>
       <h2 style="font-size:16px;margin-top:4px;font-weight:900">5 Brother's Fitness Club</h2>
       <div style="font-size:10px;font-weight:bold;color:#555;margin-top:2px">"100% असली और असरदार रिजल्ट"</div>
       <p style="font-size:10px;color:#777;margin-top:2px">उमराव खेड़ा, अकरमपुर, उन्नाव | Ph: ${GYM_NO}</p>
@@ -793,6 +794,8 @@ function receiptHTML(r){
     <div class="rr"><span>${isDue?"Advance जमा":"जमा (Full Payment)"} · ${esc(r.mode)}:</span><b style="color:green;font-size:13px">${rs(r.paid)}</b></div>
     <div class="rr"><span>बकाया राशि:</span><b style="color:${isDue?"#d00":"green"};font-size:13px">${isDue?rs(r.due):"₹0 — पूरा भुगतान"}</b></div>
     ${isDue?`<div class="rr"><span>बाकी देने की तारीख:</span><b style="color:#d00">${showD(r.promise)}</b></div>`:""}
+    ${(isDue||settled) && (r.payments||[]).length ? `<div class="rb rules"><b>💵 भुगतान विवरण</b><br>${r.payments.map(p=>showD(p.date)+" — "+rs(p.amt)+" ("+esc(p.mode||"Cash")+")").join("<br>")}</div>`:""}
+    ${settled?`<div class="rb" style="border:2px solid #0a7a2f;border-radius:6px;padding:8px;background:#effaf1;color:#0a5a22;font-weight:800;text-align:center;font-size:12px">✅ FULL & FINAL PAYMENT RECEIVED<br><span style="font-size:10px;font-weight:700">सम्पूर्ण भुगतान प्राप्त हुआ — हमारा आपका हिसाब पूरा। अब कोई बकाया नहीं।${r.settledAt?" ("+showD(r.settledAt)+")":""}</span></div>`:""}
     ${r.note?`<div class="rb" style="border:1px solid #999;border-radius:6px;padding:6px 8px;background:#fffbea"><b>📝 नोट:</b> ${esc(r.note).replace(/\n/g,"<br>")}</div>`:""}
     ${measureHTML(r.measure)}
     ${isDue?`<div class="rb rules"><b>📌 उधार संबंधी नियम</b><br>
@@ -872,7 +875,7 @@ function shareText(r){
     else if(save<=0) t += `\nउधार पर सामान्यतः MRP (Special Discount सिर्फ़ Admin)`;
   } else {
     if(save>0) t += `\n🎁 *Discount: ${rs(save)}* (MRP ${rs(r.totalMrp)} पर)`;
-    t += `\nपूरा भुगतान ✅`;
+    t += (r.settledAt || (r.payments||[]).length>1) ? `\n✅ *FULL & FINAL PAYMENT RECEIVED* — हिसाब पूरा, अब कोई बकाया नहीं` : `\nपूरा भुगतान ✅`;
   }
   if(r.note) t += `\n\n📝 *नोट:* ${r.note}`;
   if(r.measure){ const m=r.measure, parts=[]; if(m.weight>0) parts.push("वज़न: "+m.weight+" kg"); if(m.bicep>0) parts.push("बाइसेप्स: "+m.bicep+'"'); if(m.chest>0) parts.push("छाती: "+m.chest+'"'); if(m.waist>0) parts.push("कमर: "+m.waist+'"'); if(parts.length) t += `
@@ -1045,11 +1048,16 @@ async function receivePay(id){
   if(v===null) return;
   const amt = num(v);
   if(amt<=0 || amt>r.due){ alert("सही राशि डालें (बाकी से ज़्यादा नहीं)"); return; }
+  const m = await bfcPrompt("माध्यम चुनें:\n1 = Cash\n2 = Online / UPI", "1");
+  if(m===null) return;
+  const mode = String(m).trim()==="2" ? "Online" : "Cash";
   r.paid += amt; r.due -= amt;
-  (r.payments = r.payments||[]).push({date:todayISO(), amt, mode:"Cash"});
+  (r.payments = r.payments||[]).push({date:todayISO(), amt, mode});
+  if(r.due<=0){ r.due = 0; r.settledAt = todayISO(); }
+  r.editedAt = Date.now();
   await saveRecord(r);
   renderRegister();
-  if(await bfcConfirm(r.due===0 ? "✅ पूरा भुगतान हो गया! नई रसीद देखें?" : "✅ जमा हो गया। अपडेटेड रसीद देखें?")) openReceipt(r);
+  if(await bfcConfirm(r.due===0 ? "✅ Full & Final Payment मिल गया — हिसाब पूरा! अब Full & Final रसीद बनाएं?" : "✅ जमा हो गया। अपडेटेड रसीद देखें?")) openReceipt(r);
 }
 function remind(id){
   const r = getRec(id); if(!r) return;

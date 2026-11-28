@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>5BFC — Member Remove</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="auth-gate.js" data-mode="ondemand"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#080808;color:#fff;padding:12px;max-width:540px;margin:0 auto;min-height:100vh}
+a.home{display:inline-block;background:#ffcc00;color:#000;text-decoration:none;font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px;margin-bottom:12px}
+h1{color:#ffcc00;font-size:18px;text-align:center;margin:8px 0 14px}
+.search{width:100%;background:#181818;border:1.5px solid #444;color:#fff;padding:10px;border-radius:8px;font-size:14px;margin-bottom:12px}
+.mem{background:#141414;border:1.5px solid #333;border-left:4px solid #ffcc00;border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px}
+.mem .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.mem b{font-size:14px}
+.muted{color:#888;font-size:11px}
+.btn-del{background:#ff3333;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn-del:active{opacity:.85}
+.empty{text-align:center;color:#666;padding:30px 10px;font-size:13px}
+.warn{background:rgba(255,50,50,.12);border:1px solid #ff5555;border-radius:8px;padding:10px;font-size:12px;color:#ffaaaa;margin-bottom:12px;line-height:1.45}
+#gate{display:none;text-align:center;padding:40px 10px;color:#ffcc00}
+.count{text-align:center;color:#aaa;font-size:12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<a class="home" href="app.html">⬅ Home</a>
+<h1>🗑️ Member Remove</h1>
+<div id="gate">🔒 Admin login ज़रूरी है</div>
+<div id="main" style="display:none">
+  <div class="warn">
+    ⚠️ <b>Permanent Remove</b><br>
+    Member list (5BFC_MEMBERS) se hamesha ke liye delete ho jayega. Wapas nahi aayega. Confirm karke hi remove karein.
+  </div>
+  <input class="search" id="q" type="search" placeholder="नाम या मोबाइल से खोजें..." oninput="render()">
+  <div class="count" id="cnt">0 members</div>
+  <div id="list"></div>
+</div>
+<script>
+const ADMIN_PIN = "5555";
+const LS_KEY = "5BFC_MEMBERS";
+
+function lsGet() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; }
+}
+function lsSet(arr) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch (e) {}
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function render() {
+  const q = (document.getElementById("q").value || "").toLowerCase().trim();
+  let all = lsGet();
+  if (q) {
+    all = all.filter(m => {
+      const n = (m.name || "").toLowerCase();
+      const p = String(m.phone || "");
+      return n.includes(q) || p.includes(q);
+    });
+  }
+  document.getElementById("cnt").textContent = all.length + " member" + (all.length !== 1 ? "s" : "") + (q ? " (filtered)" : "");
+  if (!all.length) {
+    document.getElementById("list").innerHTML = '<div class="empty">कोई member नहीं मिला</div>';
+    return;
+  }
+  document.getElementById("list").innerHTML = all.map((m, idx) => {
+    const id = m.id != null ? m.id : ("idx_" + idx);
+    return `<div class="mem" data-id="${esc(String(id))}">
+      <div class="top">
+        <div>
+          <b>${esc(m.name || "—")}</b>
+          <div class="muted">${esc(m.phone || "")} · Fee: ₹${Number(m.totalFee || m.fee || 0)} · ${esc(m.joinDate || m.date || "")}</div>
+          <div class="muted">${esc(m.village || m.addr || m.address || "")}</div>
+        </div>
+        <button type="button" class="btn-del" onclick="removeOne('${esc(String(id))}', '${esc((m.name || "").replace(/'/g, ""))}')">🗑️ Remove</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function removeOne(id, name) {
+  if (!confirm("सच में \"" + name + "\" को PERMANENTLY remove करना है?\n\nYe wapas nahi aayega.")) return;
+  const before = lsGet();
+  let arr = before.filter(m => {
+    if (m.id != null && String(m.id) === String(id)) return false;
+    return true;
+  });
+  // fallback when no id was stored
+  if (arr.length === before.length && name) {
+    let removed = false;
+    arr = before.filter(m => {
+      if (!removed && String(m.name || "") === name) {
+        removed = true;
+        return false;
+      }
+      return true;
+    });
+  }
+  lsSet(arr);
+  // try Firebase common collections (if used)
+  try {
+    if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length) {
+      const db = firebase.firestore();
+      if (id && !String(id).startsWith("idx_")) {
+        await db.collection("members").doc(String(id)).delete().catch(function () {});
+        await db.collection("gym_members").doc(String(id)).delete().catch(function () {});
+      }
+    }
+  } catch (e) {}
+  alert("✅ Removed: " + name);
+  render();
+}
+
+function start() {
+  document.getElementById("main").style.display = "block";
+  document.getElementById("gate").style.display = "none";
+  render();
+  // optional live firebase init (same project)
+  try {
+    if (typeof firebase !== "undefined" && !firebase.apps.length) {
+      firebase.initializeApp({
+        apiKey: "AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",
+        authDomain: "brother-s-fitness-club.firebaseapp.com",
+        projectId: "brother-s-fitness-club",
+        storageBucket: "brother-s-fitness-club.firebasestorage.app",
+        messagingSenderId: "781489019006",
+        appId: "1:781489019006:web:4a230698f2195e7208202f"
+      });
+    }
+  } catch (e) {}
+}
+
+(async function () {
+  let ok = false;
+  try {
+    if (typeof bfcIsAdmin === "function") {
+      ok = await bfcIsAdmin();
+      if (!ok && typeof bfcLogin === "function") ok = await bfcLogin();
+    } else {
+      ok = (prompt("Admin PIN:") === ADMIN_PIN);
+    }
+  } catch (e) {}
+  if (ok) start();
+  else document.getElementById("gate").style.display = "block";
+})();
+</script>
+</body>
+</html>

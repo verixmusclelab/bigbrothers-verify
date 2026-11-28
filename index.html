@@ -128,6 +128,9 @@
     .btn-act { width: 100%; background: var(--gold); color: #000; border: 0; border-radius: 8px; padding: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-top: 6px; }
     .btn-ok { width: 100%; background: var(--emerald); color: #000; border: 0; border-radius: 8px; padding: 10px; font-weight: 900; font-size: 13px; cursor: pointer; margin-top: 6px; }
   </style>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="bfc-collect.js"></script>
 </head>
 <body>
 
@@ -152,7 +155,7 @@
     </div>
 
     <!-- REVEALED AFTER 5 TAPS -->
-    <a class="tile-box c-cyan admin-only-tile" href="admission (51).html">
+    <a class="tile-box c-cyan admin-only-tile" href="members-portal.html">
       <div class="tile-ico">👥</div>
       <div class="tile-title">Members Portal</div>
       <div class="tile-sub">Student • Job • Edit</div>
@@ -211,6 +214,18 @@
       <div class="tile-title">Supplement Udhar</div>
       <div class="tile-sub">Bill / Register</div>
     </a>
+
+    <a class="tile-box c-pink admin-only-tile" href="remove-member.html">
+      <div class="tile-ico">🗑️</div>
+      <div class="tile-title">Remove Member</div>
+      <div class="tile-sub">Permanent delete</div>
+    </a>
+
+    <a class="tile-box c-green admin-only-tile" href="collection.html">
+      <div class="tile-ico">📈</div>
+      <div class="tile-title">Monthly Collection</div>
+      <div class="tile-sub">Cash · Online · Fees</div>
+    </a>
   </main>
 
   <!-- ADMISSION MODAL -->
@@ -221,6 +236,8 @@
         <div class="fg"><label>पूरा नाम *</label><input class="fc" id="qaName" required placeholder="सदस्य का नाम"></div>
         <div class="fg"><label>मोबाइल नंबर (10 अंक) *</label><input type="tel" class="fc" id="qaPhone" required maxlength="10" placeholder="10 अंक मोबाइल"></div>
         <div class="fg"><label>प्लान / फीस (₹) *</label><input type="number" class="fc" id="qaFee" required value="500"></div>
+        <div class="fg"><label>फीस कैसे जमा की?</label>
+          <select class="fc" id="qaMode"><option value="Cash">Cash</option><option value="Online">Online / UPI</option></select></div>
         <div class="fg"><label>पता *</label><input class="fc" id="qaAddr" required placeholder="गांव / मोहल्ला"></div>
         <button type="submit" class="btn-act">Admission Save करें</button>
       </form>
@@ -310,6 +327,7 @@
       var arr = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
       arr.unshift(rec);
       localStorage.setItem("5BFC_MEMBERS", JSON.stringify(arr));
+      if (window.bfcLogCollection) bfcLogCollection({ type: "admission", amount: rec.totalFee, mode: document.getElementById("qaMode").value, name: rec.name, phone: rec.phone });
       alert("Admission save ho gaya: " + rec.name);
       closeQuickMod("modQuickAdm");
       ev.target.reset();
@@ -319,6 +337,7 @@
       ev.preventDefault();
       var nm = document.getElementById("qpName").value.trim();
       var amt = Number(document.getElementById("qpAmt").value || 500);
+      if (window.bfcLogCollection) bfcLogCollection({ type: "fees", amount: amt, mode: document.getElementById("qpMode").value, name: nm, phone: document.getElementById("qpPhone").value.trim() });
       alert("₹" + amt + " fees jama ho gayi (" + nm + ").");
       closeQuickMod("modQuickPay");
       ev.target.reset();
