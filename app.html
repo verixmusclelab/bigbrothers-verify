@@ -57,8 +57,8 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
 }
 .wa-modal-ov.open{display:flex}
 .wa-modal-box{
-  width:100%;max-width:460px;background:#121212;border:2px solid #ffcc00;
-  border-radius:16px;padding:16px;max-height:90vh;overflow-y:auto;
+  width:100%;max-width:480px;background:#121212;border:2px solid #ffcc00;
+  border-radius:16px;padding:16px;max-height:92vh;overflow-y:auto;
 }
 .wa-modal-top{
   display:flex;justify-content:space-between;align-items:center;
@@ -72,9 +72,14 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
   width:100%;background:#090909;border:1px solid #3d3d3d;color:#fff;
   border-radius:10px;padding:10px;font-size:13px;font-family:inherit;
 }
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.badge-info{
+  background:#1a1400;border:1px dashed #ffcc00;color:#ffcc00;
+  padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;line-height:1.4;
+}
 .wa-preview{
-  width:100%;min-height:130px;background:#090909;border:1px solid #333;
-  color:#e5e5e5;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.45;
+  width:100%;min-height:140px;background:#090909;border:1px solid #333;
+  color:#e5e5e5;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.5;
   resize:vertical;font-family:inherit;
 }
 .wa-send-btn{
@@ -196,29 +201,40 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
     </div>
 
     <div class="wa-fg">
-      <label>Saved Member चुनें (वैकल्पिक)</label>
+      <label>Saved Member चुनें (Joining Date अनुसार)</label>
       <select class="wa-fc" id="waMemberSelect" onchange="fillSelectedMember()">
-        <option value="">-- मैन्युअल विवरण भरें --</option>
+        <option value="">-- सदस्य चुनें या मैन्युअल भरें --</option>
       </select>
     </div>
 
-    <div class="wa-fg">
-      <label>सदस्य का नाम</label>
-      <input type="text" class="wa-fc" id="waMemberName" placeholder="सदस्य का नाम" oninput="updateDueMessagePreview()">
+    <div class="row-2">
+      <div class="wa-fg">
+        <label>सदस्य का नाम</label>
+        <input type="text" class="wa-fc" id="waMemberName" placeholder="नाम" oninput="updateDueCalculation()">
+      </div>
+      <div class="wa-fg">
+        <label>WhatsApp मोबाइल नंबर *</label>
+        <input type="tel" class="wa-fc" id="waMemberPhone" maxlength="12" placeholder="10 अंक मोबाइल">
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="wa-fg">
+        <label>ज्वाइनिंग डेट (Joining Date) *</label>
+        <input type="date" class="wa-fc" id="waJoinDate" onchange="updateDueCalculation()">
+      </div>
+      <div class="wa-fg">
+        <label>जिम कितने दिन आए? (वैकल्पिक)</label>
+        <input type="number" class="wa-fc" id="waDaysAttended" min="0" max="31" placeholder="दिन" oninput="updateDueCalculation()">
+      </div>
+    </div>
+
+    <div class="badge-info" id="waCalcSummary">
+      📅 सदस्यता समाप्ति व लेट दिनों की गणना यहाँ दिखेगी...
     </div>
 
     <div class="wa-fg">
-      <label>WhatsApp मोबाइल नंबर (10 अंक) *</label>
-      <input type="tel" class="wa-fc" id="waMemberPhone" maxlength="12" placeholder="जैसे: 9876543210">
-    </div>
-
-    <div class="wa-fg">
-      <label>सदस्य कितने दिन जिम आए हैं? *</label>
-      <input type="number" class="wa-fc" id="waDaysAttended" min="1" max="31" value="15" oninput="updateDueMessagePreview()">
-    </div>
-
-    <div class="wa-fg">
-      <label>संदेश प्रीव्यू</label>
+      <label>प्रोफेशनल संदेश प्रीव्यू (WhatsApp Text)</label>
       <textarea class="wa-preview" id="waMessageText"></textarea>
     </div>
 
@@ -265,26 +281,97 @@ function doLogout() {
   }
 })();
 
-function buildDueMessage(name, days) {
-  var safeDays = Number(days) > 0 ? Number(days) : 1;
-  var greeting = name ? "नमस्ते " + name + ",\n" : "";
+var monthNamesHi = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function formatReadableDate(d) {
+  var day = d.getDate();
+  var mon = monthNamesHi[d.getMonth()];
+  var yr = d.getFullYear();
+  return day + " " + mon + " " + yr;
+}
+
+function calculateDueDetails(joinDateStr) {
+  if (!joinDateStr) return null;
+  var join = new Date(joinDateStr + "T00:00:00");
+  if (isNaN(join.getTime())) return null;
+
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Expire cycle calculated exactly on joining day of the cycle
+  var expire = new Date(join);
+  expire.setMonth(expire.getMonth() + 1);
+
+  // If already past, check if multiple cycles or just from latest expire date
+  while (expire < today) {
+    var nextCycle = new Date(expire);
+    nextCycle.setMonth(nextCycle.getMonth() + 1);
+    if (nextCycle <= today) {
+      expire = nextCycle;
+    } else {
+      break;
+    }
+  }
+
+  var diffMs = today.getTime() - expire.getTime();
+  var daysLate = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (daysLate < 0) daysLate = 0;
+
+  return {
+    joinDateFormatted: formatReadableDate(join),
+    expireDateFormatted: formatReadableDate(expire),
+    daysLate: daysLate,
+    hasExpired: today >= expire
+  };
+}
+
+function buildProfessionalDueMessage(name, dueInfo, attendedDays) {
+  var memName = name ? name.trim() : "प्रिय सदस्य";
+  var expireStr = dueInfo ? dueInfo.expireDateFormatted : "निर्धारित तिथि";
+  var lateStr = dueInfo && dueInfo.daysLate > 0 ? dueInfo.daysLate + " दिन" : "कुछ दिन";
+  var attendTxt = attendedDays && Number(attendedDays) > 0 ? " (आप इस अवधि में " + Number(attendedDays) + " दिन वर्कआउट के लिए आ चुके हैं)" : "";
+
   return (
-    greeting +
-    "आपकी जिम Membership पहले ही खत्म हो चुकी है आप " +
-    safeDays +
-    " दिन आ चुके है कृपया जिम ऑनर को इसकी जानकारी दे कि कब तक फीस बकाया जमा करेंगे उस बात की जानकारी आप सभी को पहले दिन ही दी जाती है कि आप 1 दिन आए या फिर 30 फीस पूरी महीने कृपया जिम आकर फीस जमा करे"
+    "नमस्ते " + memName + " जी,\n\n" +
+    "यह 5 Brother's Fitness Club की ओर से एक आवश्यक सूचना है:\n" +
+    "आपकी जिम मेंबरशिप " + expireStr + " को समाप्त हो चुकी है। आपकी सदस्यता पर पिछले " + lateStr + " से फीस बकाया है" + attendTxt + "।\n\n" +
+    "जिम नियमानुसार आप 1 दिन आएं या पूरे 30 दिन, मासिक फीस समय पर देय होती है। जिम में वर्कआउट सुचारू रखने के लिए कृपया ऑनर से संपर्क कर जल्द से जल्द अपनी बकाया फीस जमा करें।\n\n" +
+    "धन्यवाद,\n" +
+    "5 Brother's Fitness Club\n" +
+    "उमराव खेड़ा, अकरमपुर, उन्नाव\n" +
+    "📞 9990954574"
   );
+}
+
+function updateDueCalculation() {
+  var name = document.getElementById("waMemberName").value.trim();
+  var joinDateVal = document.getElementById("waJoinDate").value;
+  var attended = document.getElementById("waDaysAttended").value;
+  var summaryBox = document.getElementById("waCalcSummary");
+
+  var dueInfo = calculateDueDetails(joinDateVal);
+  if (dueInfo) {
+    summaryBox.innerHTML =
+      "<b>ज्वाइनिंग तिथि:</b> " + dueInfo.joinDateFormatted +
+      " | <b>समाप्ति तिथि:</b> " + dueInfo.expireDateFormatted +
+      "<br><b>बकाया स्थिति:</b> " + (dueInfo.daysLate > 0 ? "<span style='color:#ff6666'>" + dueInfo.daysLate + " दिन से फीस लेट है</span>" : "<span style='color:#00ff66'>वर्तमान में फीस समय पर है</span>");
+  } else {
+    summaryBox.textContent = "📅 सही ज्वाइनिंग डेट चुनें ताकि समाप्ति तिथि और लेट दिन अपने आप निकल सकें।";
+  }
+
+  document.getElementById("waMessageText").value = buildProfessionalDueMessage(name, dueInfo, attended);
 }
 
 function populateSavedMembers() {
   var sel = document.getElementById("waMemberSelect");
-  sel.innerHTML = '<option value="">-- मैन्युअल विवरण भरें --</option>';
+  sel.innerHTML = '<option value="">-- सदस्य चुनें या मैन्युअल भरें --</option>';
   try {
     var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
     members.forEach(function (m, idx) {
       var opt = document.createElement("option");
       opt.value = String(idx);
-      opt.textContent = (m.name || "Member") + (m.phone ? " (" + m.phone + ")" : "");
+      var jTxt = m.joinDate ? " [Joined: " + m.joinDate + "]" : "";
+      opt.textContent = (m.name || "Member") + (m.phone ? " (" + m.phone + ")" : "") + jTxt;
       sel.appendChild(opt);
     });
   } catch (e) {}
@@ -299,23 +386,26 @@ function fillSelectedMember() {
     if (m) {
       document.getElementById("waMemberName").value = m.name || "";
       document.getElementById("waMemberPhone").value = (m.phone || "").replace(/\D/g, "");
+      if (m.joinDate) {
+        document.getElementById("waJoinDate").value = m.joinDate;
+      }
       if (m.daysAttended) {
         document.getElementById("waDaysAttended").value = m.daysAttended;
       }
-      updateDueMessagePreview();
+      updateDueCalculation();
     }
   } catch (e) {}
 }
 
-function updateDueMessagePreview() {
-  var name = document.getElementById("waMemberName").value.trim();
-  var days = document.getElementById("waDaysAttended").value;
-  document.getElementById("waMessageText").value = buildDueMessage(name, days);
-}
-
 function openDueWhatsappModal() {
   populateSavedMembers();
-  updateDueMessagePreview();
+  if (!document.getElementById("waJoinDate").value) {
+    // Default fallback to 1 month ago
+    var prev = new Date();
+    prev.setMonth(prev.getMonth() - 1);
+    document.getElementById("waJoinDate").value = prev.toISOString().slice(0, 10);
+  }
+  updateDueCalculation();
   document.getElementById("waDueModal").classList.add("open");
 }
 
@@ -332,7 +422,7 @@ function sendDueWhatsappMessage() {
   var phoneWithCode = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
   var msg = document.getElementById("waMessageText").value.trim();
   if (!msg) {
-    updateDueMessagePreview();
+    updateDueCalculation();
     msg = document.getElementById("waMessageText").value.trim();
   }
   var url = "https://wa.me/" + phoneWithCode + "?text=" + encodeURIComponent(msg);
