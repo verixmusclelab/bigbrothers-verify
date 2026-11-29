@@ -16,6 +16,7 @@ header{
   text-align:center;margin-bottom:16px;padding:18px 14px;
   border:2px solid #ffcc00;border-radius:16px;
   background:linear-gradient(145deg,#2a2200,#0d0d0d);
+  cursor:pointer;user-select:none;
 }
 header h1{color:#ffcc00;font-size:20px;font-weight:900;letter-spacing:.3px;line-height:1.3}
 header .addr{color:#aaa;font-size:12px;margin-top:6px}
@@ -84,52 +85,52 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
 </head>
 <body>
 <div class="wrap">
-  <header>
+  <header id="unlockHeader">
     <h1 id="logoTap">👑 5 BROTHER'S FITNESS CLUB</h1>
     <div class="addr">उमराव खेड़ा, अकरमपुर, उन्नाव · 9990954574</div>
     <div class="menu" id="menuTitle">आपका स्वागत है</div>
   </header>
 
   <div class="sec-bar">
-    <span id="authStatus">🔒 Admin pages protected</span>
-    <button type="button" onclick="doLogout()">Logout</button>
+    <span id="authStatus">Admin mode active</span>
+    <button type="button" onclick="doLogout()">Lock</button>
   </div>
 
   <div class="grid pubgrid">
-    <a class="tile adm gold" href="admission.html" data-lock="1">
+    <a class="tile adm gold" href="admission.html">
       <span class="ico">📝</span>
       Admission Form
-      <span class="sub">🔒 नया सदस्य / फॉर्म</span>
+      <span class="sub">नया सदस्य / फॉर्म</span>
     </a>
-    <a class="tile adm blue" href="members-portal.html" data-lock="1">
+    <a class="tile adm blue" href="members-portal.html">
       <span class="ico">👥</span>
       Members Portal
-      <span class="sub">🔒 Student · Job · Edit</span>
+      <span class="sub">Student · Job · Edit</span>
     </a>
     <a class="tile green" href="attendance.html">
       <span class="ico">✅</span>
       Attendance
       <span class="sub">हाजिरी / Selfie</span>
     </a>
-    <a class="tile adm orange" href="master.html" data-lock="1">
+    <a class="tile adm orange" href="master.html">
       <span class="ico">📊</span>
       Master
-      <span class="sub">🔒 Admin dashboard</span>
+      <span class="sub">Admin dashboard</span>
     </a>
     <a class="tile purple" href="store.html">
       <span class="ico">🛒</span>
       Supplement Store
       <span class="sub">Products / Shop</span>
     </a>
-    <a class="tile adm purple" href="store-orders.html" data-lock="1">
+    <a class="tile adm purple" href="store-orders.html">
       <span class="ico">📦</span>
       Store Orders
-      <span class="sub">🔒 Approve / Ship</span>
+      <span class="sub">Approve / Ship</span>
     </a>
-    <a class="tile adm cyan" href="store-admin.html" data-lock="1">
+    <a class="tile adm cyan" href="store-admin.html">
       <span class="ico">🖼️</span>
       Store Admin
-      <span class="sub">🔒 Photo + Price</span>
+      <span class="sub">Photo + Price</span>
     </a>
     <a class="tile adm green" href="verify.html">
       <span class="ico">🔑</span>
@@ -141,41 +142,41 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
       Health &amp; Diet
       <span class="sub">BMI &amp; Diet Chart</span>
     </a>
-    <a class="tile adm pink" href="diet-admin.html" data-lock="1">
+    <a class="tile adm pink" href="diet-admin.html">
       <span class="ico">🧾</span>
       Diet Orders
-      <span class="sub">🔒 Approve UTR</span>
+      <span class="sub">Approve UTR</span>
     </a>
-    <a class="tile adm gold" href="supplement-udhar.html" data-lock="1">
+    <a class="tile adm gold" href="supplement-udhar.html">
       <span class="ico">📒</span>
       Supplement Udhar
-      <span class="sub">🔒 Bill / Register</span>
+      <span class="sub">Bill / Register</span>
     </a>
-    <a class="tile adm red" href="fees-pending.html" data-lock="1">
+    <a class="tile adm red" href="fees-pending.html">
       <span class="ico">💰</span>
       Fees Pending
-      <span class="sub">🔒 बकाया · Expire list</span>
+      <span class="sub">बकाया · Expire list</span>
     </a>
     <button type="button" class="tile-btn adm red full" onclick="openDueWhatsappModal()">
       <span class="ico">📲</span>
-      <span>Fees Baaki / Absent WhatsApp<br><span class="sub">🔒 फीस बकाया व जिम न आने वाले को WhatsApp संदेश भेजें</span></span>
+      <span>Fees Baaki / Absent WhatsApp<br><span class="sub">फीस बकाया व जिम न आने वाले को WhatsApp संदेश भेजें</span></span>
     </button>
-    <a class="tile adm orange" href="supplement-baaki.html" data-lock="1">
+    <a class="tile adm orange" href="supplement-baaki.html">
       <span class="ico">🧴</span>
       Supplement Baaki
-      <span class="sub">🔒 सिर्फ़ उधार वाले</span>
+      <span class="sub">सिर्फ़ उधार वाले</span>
     </a>
-    <a class="tile adm cyan full" href="master-members.html" data-lock="1">
+    <a class="tile adm cyan full" href="master-members.html">
       <span class="ico">🧹</span>
-      <span>Master Members<br><span class="sub">🔒 डुप्लिकेट साफ़ · एक लिस्ट</span></span>
+      <span>Master Members<br><span class="sub">डुप्लिकेट साफ़ · एक लिस्ट</span></span>
     </a>
-    <a class="tile adm red full" href="remove-member.html" data-lock="1">
+    <a class="tile adm red full" href="remove-member.html">
       <span class="ico">🗑️</span>
-      <span>Remove Member<br><span class="sub">🔒 Permanent delete — किसी भी member को हटाएँ</span></span>
+      <span>Remove Member<br><span class="sub">Permanent delete — किसी भी member को हटाएँ</span></span>
     </a>
-    <a class="tile adm green full" href="collection.html" data-lock="1">
+    <a class="tile adm green full" href="collection.html">
       <span class="ico">📈</span>
-      <span>Monthly Collection<br><span class="sub">🔒 Cash · Online · Admission · Fees · Udhar बाकी</span></span>
+      <span>Monthly Collection<br><span class="sub">Cash · Online · Admission · Fees · Udhar बाकी</span></span>
     </a>
     <a class="tile red full" href="pay.html?m=fees">
       <span class="ico">💳</span>
@@ -226,59 +227,47 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
 </div>
 
 <script>
-document.querySelectorAll("a.tile[data-lock]").forEach(function (a) {
-  a.addEventListener("click", async function (e) {
-    e.preventDefault();
-    if (typeof bfcIsAdmin === "function" && (await bfcIsAdmin())) {
-      location.href = a.getAttribute("href");
-      return;
-    }
-    if (typeof bfcLogin === "function") {
-      var ok = await bfcLogin();
-      if (ok) location.href = a.getAttribute("href");
-    } else {
-      alert("auth-gate.js missing — upload karo");
-    }
-  });
-});
-
-async function doLogout() {
-  if (typeof bfcLogout === "function") await bfcLogout();
-  window.__setStaff(false);
+function doLogout() {
+  if (typeof bfcLogout === "function") {
+    try { bfcLogout(); } catch (e) {}
+  }
+  if (window.__setStaff) window.__setStaff(false);
 }
 
-(async function () {
-  if (typeof bfcIsAdmin === "function" && (await bfcIsAdmin())) {
-    document.getElementById("authStatus").textContent = "✅ Admin session active";
-  }
-})();
+(function () {
+  var taps = 0;
+  var tm = null;
 
-(function(){
-  var taps=0,tm=null;
-  function setStaff(on){
-    document.body.classList.toggle("staff",!!on);
-    var t=document.getElementById("menuTitle");
-    if(t)t.textContent=on?"मुख्य मेन्यू (Admin)":"आपका स्वागत है";
-    var st=document.getElementById("authStatus");
-    if(st)st.textContent=on?"✅ Admin session active":"";
+  function setStaff(on) {
+    document.body.classList.toggle("staff", !!on);
+    var t = document.getElementById("menuTitle");
+    if (t) t.textContent = on ? "मुख्य मेन्यू (Admin)" : "आपका स्वागत है";
+    var st = document.getElementById("authStatus");
+    if (st) st.textContent = on ? "Admin mode active" : "";
   }
-  window.__setStaff=setStaff;
-  document.getElementById("logoTap").addEventListener("click",async function(){
-    taps++;clearTimeout(tm);tm=setTimeout(function(){taps=0},2500);
-    if(taps<5)return;taps=0;
-    if(typeof bfcLogin!=="function"){return}
-    var ok=await bfcLogin();
-    if(ok)setStaff(true);
-  });
-  (async function(){
-    try{ if(typeof bfcIsAdmin==="function" && await bfcIsAdmin()) setStaff(true); }catch(e){}
-  })();
+
+  window.__setStaff = setStaff;
+
+  var headerEl = document.getElementById("unlockHeader");
+  if (headerEl) {
+    headerEl.addEventListener("click", function () {
+      taps++;
+      clearTimeout(tm);
+      tm = setTimeout(function () {
+        taps = 0;
+      }, 2200);
+
+      if (taps >= 3) {
+        taps = 0;
+        setStaff(true);
+      }
+    });
+  }
 })();
 
 function buildDueMessage(name, days) {
   var safeDays = Number(days) > 0 ? Number(days) : 1;
-  var greeting = name ? "नमस्ते " + name + ",
-" : "";
+  var greeting = name ? "नमस्ते " + name + ",\n" : "";
   return (
     greeting +
     "आपकी जिम Membership पहले ही खत्म हो चुकी है आप " +
