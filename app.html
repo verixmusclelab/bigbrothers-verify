@@ -107,7 +107,6 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
 
   <div class="sec-bar">
     <span id="authStatus">Admin mode active</span>
-    <button type="button" onclick="changeAdminPinDialog()" style="background:#222;border:1px solid #ffcc00;color:#ffcc00;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px">🔑 Change PIN</button>
     <button type="button" onclick="doLogout()">Lock</button>
   </div>
 
@@ -302,10 +301,7 @@ function doLogout() {
 
       if (taps >= 3) {
         taps = 0;
-        var ok = verifyAdminWithPin();
-        if (ok) {
-          setStaff(true);
-        }
+        setStaff(true);
       }
     });
   }
@@ -552,46 +548,6 @@ function sendDueWhatsappMessage() {
   var url = "https://wa.me/" + phoneWithCode + "?text=" + encodeURIComponent(msg);
   window.open(url, "_blank", "noopener,noreferrer");
 }
-
-function getAdminPin() {
-  return localStorage.getItem("BFC_ADMIN_PIN") || "5555";
-}
-
-function changeAdminPinDialog() {
-  const currentPin = getAdminPin();
-  const enteredOld = prompt("वर्तमान Admin PIN दर्ज करें (डिफ़ॉल्ट: 5555):");
-  if (enteredOld === null) return;
-  if (enteredOld !== currentPin) {
-    alert("❌ गलत पुराना PIN!");
-    return;
-  }
-  const newPin = prompt("नया 4-अंकों का Admin PIN दर्ज करें:");
-  if (!newPin || newPin.trim().length < 4) {
-    alert("❌ PIN कम से कम 4 अंकों का होना चाहिए!");
-    return;
-  }
-  const confirmPin = prompt("नया Admin PIN दोबारा दर्ज करें (Confirm):");
-  if (newPin !== confirmPin) {
-    alert("❌ दोनों बार दर्ज किया गया PIN मेल नहीं खाया!");
-    return;
-  }
-  localStorage.setItem("BFC_ADMIN_PIN", newPin.trim());
-  alert("✅ Admin PIN सफलतापूर्वक बदल दिया गया है! नया PIN: " + newPin.trim());
-}
-
-function verifyAdminWithPin() {
-  const currentPin = getAdminPin();
-  const pin = prompt("🔒 Admin PIN दर्ज करें (डिफ़ॉल्ट: 5555):");
-  if (pin === null) return false;
-  if (pin.trim() === currentPin) {
-    if (window.__setStaff) window.__setStaff(true);
-    return true;
-  } else {
-    alert("❌ गलत Admin PIN!");
-    return false;
-  }
-}
-
 </script>
 </body>
 </html>
