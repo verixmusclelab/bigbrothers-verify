@@ -201,70 +201,23 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
   <footer>5 Brother's Fitness Club · Welcome</footer>
 </div>
 
-<!-- WHATSAPP DUE & ABSENT REMINDER MODAL -->
+<!-- WHATSAPP DUE & ABSENT REMINDER MODAL (PROFESSIONAL PENDING LIST ONLY) -->
 <div class="wa-modal-ov" id="waDueModal">
   <div class="wa-modal-box">
     <div class="wa-modal-top">
-      <h3>📲 Fees Baaki &amp; Status Manager</h3>
+      <h3>📅 फीस बकाया सदस्य सूची (Fees Pending List)</h3>
       <button type="button" class="wa-close" onclick="closeDueWhatsappModal()">&times;</button>
     </div>
 
-    <div class="wa-fg">
-      <label>Saved Member चुनें</label>
-      <select class="wa-fc" id="waMemberSelect" onchange="fillSelectedMember()">
-        <option value="">-- सदस्य चुनें या मैन्युअल भरें --</option>
-      </select>
-    </div>
-
-    <!-- GLOBAL PAID / UNPAID TOGGLE THAT SYNCS EVERYWHERE -->
-    <div class="wa-fg">
-      <label>फीस स्टेटस बदलें (Attendance व पूरे सिस्टम में तुरंत अपडेट होगा)</label>
-      <div class="status-pill-wrap">
-        <button type="button" id="pillPaid" class="status-pill" onclick="setMemberStatusGlobal('Paid')">✅ Fees Paid (जमा है)</button>
-        <button type="button" id="pillUnpaid" class="status-pill" onclick="setMemberStatusGlobal('Unpaid')">❌ फीस नहीं मिली (Unpaid)</button>
-      </div>
-    </div>
-
-    <div class="row-2">
-      <div class="wa-fg">
-        <label>सदस्य का नाम</label>
-        <input type="text" class="wa-fc" id="waMemberName" placeholder="नाम" oninput="updateDueCalculation()">
-      </div>
-      <div class="wa-fg">
-        <label>WhatsApp मोबाइल नंबर *</label>
-        <input type="tel" class="wa-fc" id="waMemberPhone" maxlength="12" placeholder="10 अंक मोबाइल">
-      </div>
-    </div>
-
-    <div class="row-2">
-      <div class="wa-fg">
-        <label>ज्वाइनिंग डेट *</label>
-        <input type="date" class="wa-fc" id="waJoinDate" onchange="updateDueCalculation()">
-      </div>
-      <div class="wa-fg">
-        <label>फीस कब की बकाया है? (Pending Type)</label>
-        <select class="wa-fc" id="waDueType" onchange="updateDueCalculation()">
-          <option value="admission">Admission के समय से ही (Day 1 से लेट)</option>
-          <option value="renewal">महीना खत्म होने के बाद (Monthly Renewal)</option>
-        </select>
-      </div>
+    <div style="font-size:12px;color:#aaa;margin-bottom:10px;">
+      यहाँ केवल वही सदस्य दिख रहे हैं जिनकी फीस बकाया (Pending) है। एक क्लिक में WhatsApp संदेश भेजें:
     </div>
 
     <div class="wa-fg">
-      <label>जिम कितने दिन आए? (वैकल्पिक)</label>
-      <input type="number" class="wa-fc" id="waDaysAttended" min="0" max="31" placeholder="जैसे: 5 या 10 दिन" oninput="updateDueCalculation()">
+      <input type="text" class="wa-fc" id="waSearchPendingInput" placeholder="🔍 बकाया सदस्य खोजें (नाम या मोबाइल)..." oninput="renderDuePendingList()">
     </div>
 
-    <div class="badge-info" id="waCalcSummary">
-      📅 गणना यहाँ दिखेगी...
-    </div>
-
-    <div class="wa-fg">
-      <label>प्रोफेशनल संदेश प्रीव्यू (WhatsApp Text)</label>
-      <textarea class="wa-preview" id="waMessageText"></textarea>
-    </div>
-
-    <button type="button" class="wa-send-btn" onclick="sendDueWhatsappMessage()">WhatsApp पर संदेश भेजें</button>
+    <div id="waPendingListContainer" style="max-height:65vh;overflow-y:auto;"></div>
   </div>
 </div>
 
