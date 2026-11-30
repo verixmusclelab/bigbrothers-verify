@@ -183,17 +183,14 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
       </div>
     </div>
 
-    <div style="background:#0f1a12;border:1.5px solid var(--green);border-radius:10px;padding:10px;margin-bottom:12px;">
-      <div style="font-size:12.5px;color:var(--green);font-weight:900;margin-bottom:8px;">🆕 नया सप्लीमेंट ऑर्डर / बिल (New Supplement Order)</div>
-      <div class="row-2">
-        <div class="fg" style="margin-bottom:0;">
-          <label>बिल की कुल रकम (₹) *</label>
-          <input type="number" class="fc" id="bTotalAmt" required min="1" placeholder="जैसे: 3500" oninput="calcUdharBalance()" onchange="calcUdharBalance()">
-        </div>
-        <div class="fg" style="margin-bottom:0;">
-          <label>अभी कितना जमा किया? (₹) *</label>
-          <input type="number" class="fc" id="bPaidAmt" required min="0" value="0" placeholder="जैसे: 0 या 2000" oninput="calcUdharBalance()" onchange="calcUdharBalance()">
-        </div>
+    <div class="row-2">
+      <div class="fg">
+        <label>बिल की कुल रकम (₹) *</label>
+        <input type="number" class="fc" id="bTotalAmt" required min="1" placeholder="जैसे: 3500" oninput="calcUdharBalance()" onchange="calcUdharBalance()">
+      </div>
+      <div class="fg">
+        <label>अभी कितना जमा किया? (₹) *</label>
+        <input type="number" class="fc" id="bPaidAmt" required min="0" value="0" placeholder="जैसे: 0 या 2000" oninput="calcUdharBalance()" onchange="calcUdharBalance()">
       </div>
     </div>
 
@@ -457,8 +454,7 @@ function getBills() {
     STORAGE_BILLS_KEY, "BFC_SUPPLEMENT_BILLS", "supplement_bills",
     "5BFC_SUPPLEMENT_UDHAR", "BFC_SUPPLEMENT_UDHAR", "supplement_udhar",
     "5BFC_UDHAR", "bfc_udhar", "5BFC_UDHAR_BILLS", "bfc_udhar_bills", "udhar_bills",
-    "5BFC_SUPPLEMENTS", "bfc_supplement_bills",
-    "5BFC_SUPP_CREDIT"   // baaki page key — so data both ways sync
+    "5BFC_SUPPLEMENTS", "bfc_supplement_bills"
   ];
   keys.forEach(function(k) {
     try {
@@ -489,110 +485,14 @@ function getBills() {
       }
     } catch(e) {}
   });
-
-  // Also pull Supplement entries from gym_khata_records
-  try {
-    var kh = JSON.parse(localStorage.getItem("gym_khata_records") || "[]");
-    if (Array.isArray(kh)) {
-      kh.forEach(function(item, idx) {
-        if (!item || item.mode !== "Supplement") return;
-        var tot = Number(item.paid || 0) + Number(item.due || 0);
-        var paid = Number(item.paid || 0);
-        var due = Number(item.due || 0);
-        var dateISO = item.date || "";
-        // convert DD/MM/YYYY -> YYYY-MM-DD if needed
-        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateISO)) {
-          var p = dateISO.split("/");
-          dateISO = p[2] + "-" + p[1].padStart(2,"0") + "-" + p[0].padStart(2,"0");
-        }
-        var norm = {
-          id: item.id || ("KH-" + idx),
-          customerName: item.name || "ग्राहक",
-          customerPhone: String(item.phone || "").replace(/\D/g, "").slice(-10),
-          productName: item.details || "Supplement",
-          total: tot,
-          paidAmount: paid,
-          dueAmount: due,
-          billDate: dateISO,
-          promiseDate: item.validTill || "",
-          mode: "Cash"
-        };
-        var sig = String(norm.id) + "|" + norm.customerName.toLowerCase() + "|" + norm.total + "|" + norm.dueAmount;
-        if (!seen[sig]) {
-          seen[sig] = true;
-          all.push(norm);
-        }
-      });
-    }
-  } catch(e) {}
-
-  return all;
+  var deletedSet = {};
+  getDeletedBillIds().forEach(function(id){ deletedSet[String(id)] = true; });
+  return all.filter(function(item){ return !deletedSet[String(item.id)]; });
 }
 
 function setBills(list) {
   localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(list));
   localStorage.setItem("BFC_SUPPLEMENT_BILLS", JSON.stringify(list));
-
-  // ===== Sync to Supplement Baaki page (5BFC_SUPP_CREDIT) =====
-  try {
-    var creditList = list.map(function(b) {
-      var due = Number(b.dueAmount != null ? b.dueAmount : (b.due || 0));
-      var paid = Number(b.paidAmount != null ? b.paidAmount : (b.paid || 0));
-      var total = Number(b.total || (paid + due) || 0);
-      return {
-        id: b.id,
-        name: b.customerName || b.name || "",
-        phone: String(b.customerPhone || b.phone || "").replace(/\D/g, "").slice(-10),
-        date: b.billDate || b.date || "",
-        total: total,
-        paid: paid,
-        due: due,
-        promise: b.promiseDate || "",
-        items: [{ name: b.productName || b.itemsDesc || "Supplement", size: "—", qty: 1 }],
-        payType: due > 0 ? "udhar" : "full",
-        payments: b.payments || [],
-        createdAt: b.createdAt ? new Date(b.createdAt).getTime() : Date.now(),
-        editedAt: Date.now()
-      };
-    });
-    localStorage.setItem("5BFC_SUPP_CREDIT", JSON.stringify(creditList));
-  } catch(e) {}
-
-  // ===== Sync to gym_khata_records (for supplement-due portal) =====
-  try {
-    var khata = JSON.parse(localStorage.getItem("gym_khata_records") || "[]");
-    if (!Array.isArray(khata)) khata = [];
-    // Remove old supplement entries that match our bill IDs, then re-add current ones
-    var ourIds = {};
-    list.forEach(function(b) { ourIds[String(b.id)] = true; });
-    khata = khata.filter(function(x) {
-      if (x && x.mode === "Supplement" && ourIds[String(x.id)]) return false;
-      return true;
-    });
-    list.forEach(function(b) {
-      var due = Number(b.dueAmount != null ? b.dueAmount : (b.due || 0));
-      var paid = Number(b.paidAmount != null ? b.paidAmount : (b.paid || 0));
-      var dStr = b.billDate || b.date || "";
-      // convert YYYY-MM-DD to DD/MM/YYYY for khata format
-      var displayDate = dStr;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dStr)) {
-        var p = dStr.split("-");
-        displayDate = p[2] + "/" + p[1] + "/" + p[0];
-      }
-      khata.unshift({
-        id: b.id,
-        date: displayDate,
-        name: b.customerName || b.name || "",
-        phone: String(b.customerPhone || b.phone || "").replace(/\D/g, "").slice(-10),
-        mode: "Supplement",
-        paid: paid,
-        due: due,
-        validTill: b.promiseDate || "",
-        details: b.productName || b.itemsDesc || "Supplement"
-      });
-    });
-    localStorage.setItem("gym_khata_records", JSON.stringify(khata));
-  } catch(e) {}
 }
 
 function syncPaymentToCollection(name, amount, mode, date, billId, labelSuffix) {
@@ -844,12 +744,17 @@ function openReceiptForBill(bill, latestPaidAmt) {
         var pItem = pb.productName || pb.itemsDesc || "Supplement";
         return "<div>📅 <b>" + pDate + "</b> · " + pItem + " — बाकी: <b>₹" + pd.toLocaleString("en-IN") + "</b></div>";
       });
-      htmlLines.push('<div style="margin-top:4px;border-top:1px dotted #c2410c;padding-top:3px;"><b>कुल पिछला बकाया: ₹' + prevSum.toLocaleString("en-IN") + ' | कुल बकाया (अभी सहित): ₹' + cumTotalDue.toLocaleString("en-IN") + '</b></div>');
+      htmlLines.push("<div style="margin-top:4px;border-top:1px dotted #c2410c;padding-top:3px;"><b>कुल पिछला बकाया: ₹" + prevSum.toLocaleString("en-IN") + " | कुल बकाया (अभी सहित): ₹" + cumTotalDue.toLocaleString("en-IN") + "</b></div>");
       prevListEl.innerHTML = htmlLines.join("");
       prevBox.style.display = "block";
-      prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
+      prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
         return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
-      }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum + "\n*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
+      }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
     } else {
       prevBox.style.display = "none";
       prevListEl.innerHTML = "";
@@ -912,7 +817,7 @@ function downloadReceiptNow() {
 
     ctx.font = "bold 13px sans-serif";
     ctx.fillStyle = "#333333";
-    ctx.fillText('"100% असली और असरदार रिजल्ट"', canvas.width / 2, 114);
+    ctx.fillText(""100% असली और असरदार रिजल्ट"", canvas.width / 2, 114);
     ctx.font = "12px sans-serif";
     ctx.fillText("उमराव खेड़ा, अकरमपुर, उन्नाव | Ph: 9140417259", canvas.width / 2, 136);
 
@@ -954,7 +859,8 @@ function downloadReceiptNow() {
       ctx.textAlign = "left";
       ctx.font = "bold 13px sans-serif";
       ctx.fillStyle = "#9a3412";
-      var lines = r.prevSummaryText.replace(/\*/g, "").split("\n");
+      var lines = r.prevSummaryText.replace(/\*/g, "").split("
+");
       lines.forEach(function(ln) {
         if (ln.trim()) {
           ctx.fillText(ln.trim(), 42, y);
@@ -978,50 +884,16 @@ function downloadReceiptNow() {
     ctx.fillText("5 Brother's Fitness Club · 📞 9140417259", 42, y + 20);
 
     var dataUrl = canvas.toDataURL("image/png");
-    var fileName = "Supplement_Receipt_" + (r.billId || "Bill") + ".png";
-
-    // Mobile-friendly download
-    if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      // Try Web Share API for mobile (better UX)
-      canvas.toBlob(function(blob) {
-        if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], fileName, { type: "image/png" })] })) {
-          navigator.share({
-            files: [new File([blob], fileName, { type: "image/png" })],
-            title: "Supplement Receipt",
-            text: "5 Brother's Fitness Club - Receipt"
-          }).then(function() {
-            if (st) st.textContent = "✅ रसीद Share हो गई!";
-          }).catch(function() {
-            // fallback to normal download
-            forceDownload(dataUrl, fileName, st);
-          });
-        } else {
-          forceDownload(dataUrl, fileName, st);
-        }
-      }, "image/png");
-    } else {
-      forceDownload(dataUrl, fileName, st);
-    }
-  } catch(err) {
-    console.error(err);
-    if (st) st.textContent = "⚠️ डाउनलोड में समस्या — नीचे Download बटन दबाएं।";
-  }
-}
-
-function forceDownload(dataUrl, fileName, st) {
-  try {
     var a = document.createElement("a");
     a.href = dataUrl;
-    a.download = fileName;
-    a.style.display = "none";
+    a.download = "Supplement_Receipt_" + (r.billId || "Bill") + ".png";
     document.body.appendChild(a);
     a.click();
-    setTimeout(function() { a.remove(); }, 200);
-    if (st) st.textContent = "✅ रसीद डाउनलोड हो गई (" + fileName + ")!";
-  } catch(e) {
-    // last fallback - open in new tab
-    window.open(dataUrl, "_blank");
-    if (st) st.textContent = "✅ रसीद नई टैब में खोली गई — वहाँ से Save करें।";
+    a.remove();
+
+    if (st) st.textContent = "✅ रसीद डाउनलोड हो गई (" + a.download + ")!";
+  } catch(err) {
+    if (st) st.textContent = "⚠️ डाउनलोड में समस्या — कृपया Print बटन दबाएं।";
   }
 }
 
@@ -1091,7 +963,7 @@ function renderBillsList() {
         <button type="button" class="btn-mini bm-rcpt" onclick="openReceiptAndDownloadById('${b.id}')">🧾 रसीद</button>
         <button type="button" class="btn-mini bm-wa" onclick="sendUdharWhatsApp('${String(b.customerName || b.name).replace(/'/g, "")}', '${b.customerPhone || b.phone}', ${due}, '${String(b.productName || b.itemsDesc).replace(/'/g, "")}', '${b.id}', ${Number(b.total || 0)}, ${paid})">📲 Customer</button>
         <button type="button" class="btn-mini bm-rcpt" onclick="sendSelfById('${b.id}')">📲 Self</button>
-        <button type="button" class="btn-mini bm-del" onclick="deleteBill('${b.id}')">🗑️</button>
+        <button type="button" class="btn-mini bm-del" onclick="deleteBill('${b.id}')">🗑️ हटाएं</button>
       </div>
     `;
     container.appendChild(card);
@@ -1122,22 +994,35 @@ function sendSelfById(billId) {
   var cumTotalDue = due + prevSum;
   var prevSummaryText = "";
   if (prevList.length > 0) {
-    prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
+    prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
       return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
-    }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum + "\n*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
+    }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
   }
   sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, b.id, totalVal, totalPaid, cumTotalDue, prevSummaryText, "self");
 }
 
 function sendReceiptToTarget(name, phone, due, product, billId, total, paid, cumTotalDue, prevSummaryText, target) {
-  var msg = "🧾 *5 BROTHER'S FITNESS CLUB — SUPPLEMENT BILL*\n" +
-    "Bill No: *#" + (billId || "") + "*\n" +
-    "Customer: *" + name + "* (" + (phone || "-") + ")\n" +
-    "Product: *" + product + "*\n" +
-    "Total: *₹" + (total || 0) + "* | Paid: *₹" + (paid || 0) + "*\n" +
+  var msg = "🧾 *5 BROTHER'S FITNESS CLUB — SUPPLEMENT BILL*
+" +
+    "Bill No: *#" + (billId || "") + "*
+" +
+    "Customer: *" + name + "* (" + (phone || "-") + ")
+" +
+    "Product: *" + product + "*
+" +
+    "Total: *₹" + (total || 0) + "* | Paid: *₹" + (paid || 0) + "*
+" +
     "इस बिल की बकाया: *₹" + (due || 0) + "* | कुल बकाया: *₹" + (cumTotalDue != null ? cumTotalDue : (due || 0)) + "*" +
-    (prevSummaryText || "") + "\n\n" +
-    (due > 0 ? "कृपया बकाया राशि समय पर जमा करवाएं।" : "आपका पूरा बिल चुकता हो चुका है। धन्यवाद!") + "\n" +
+    (prevSummaryText || "") + "
+
+" +
+    (due > 0 ? "कृपया बकाया राशि समय पर जमा करवाएं।" : "आपका पूरा बिल चुकता हो चुका है। धन्यवाद!") + "
+" +
     "5 Brother's Fitness Club · 📞 9140417259";
 
   if (target === "self") {
@@ -1161,9 +1046,14 @@ function sendUdharWhatsApp(name, phone, due, product, billId, total, paid) {
   var cumTotalDue = Number(due || 0) + prevSum;
   var prevSummaryText = "";
   if (prevList.length > 0) {
-    prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
+    prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
       return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
-    }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum + "\n*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
+    }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
   }
   sendReceiptToTarget(name, phone, due, product, billId, total, paid, cumTotalDue, prevSummaryText, "customer");
 }
@@ -1224,11 +1114,47 @@ function submitUdharPayment(e) {
   }, 300);
 }
 
+function getDeletedBillIds() {
+  try {
+    return JSON.parse(localStorage.getItem("5BFC_DELETED_BILLS") || "[]");
+  } catch(e) { return []; }
+}
+
+function addDeletedBillId(billId) {
+  var delIds = getDeletedBillIds();
+  if (delIds.indexOf(String(billId)) === -1) {
+    delIds.push(String(billId));
+    localStorage.setItem("5BFC_DELETED_BILLS", JSON.stringify(delIds));
+  }
+}
+
 function deleteBill(billId) {
   if (!confirm("क्या आप इस सप्लीमेंट बिल को वाकई हटाना चाहते हैं?")) return;
-  var bills = getBills().filter(b => String(b.id) !== String(billId));
-  setBills(bills);
+  addDeletedBillId(billId);
+
+  var keys = [
+    STORAGE_BILLS_KEY, "BFC_SUPPLEMENT_BILLS", "supplement_bills",
+    "5BFC_SUPPLEMENT_UDHAR", "BFC_SUPPLEMENT_UDHAR", "supplement_udhar",
+    "5BFC_UDHAR", "bfc_udhar", "5BFC_UDHAR_BILLS", "bfc_udhar_bills", "udhar_bills",
+    "5BFC_SUPPLEMENTS", "bfc_supplement_bills"
+  ];
+
+  keys.forEach(function(k) {
+    try {
+      var raw = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(raw)) {
+        var filtered = raw.filter(function(item) {
+          if (!item) return false;
+          var itemId = String(item.id || item.billNo || "");
+          return itemId !== String(billId);
+        });
+        localStorage.setItem(k, JSON.stringify(filtered));
+      }
+    } catch(e) {}
+  });
+
   renderBillsList();
+  checkPreviousUdharForCustomer();
 }
 
 function getSavedContacts() {
@@ -1273,8 +1199,11 @@ function importContactsFile(input) {
     if (ext === "vcf") {
       var cards = content.split(/END:VCARD/i);
       cards.forEach(function(card) {
-        var nameMatch = card.match(/FN(?:;[^:]*)?:([^\n]+)/i) || card.match(/N(?:;[^:]*)?:([^\n]+)/i);
-        var telMatch = card.match(/TEL(?:;[^:]*)?:([^\n]+)/i);
+        var nameMatch = card.match(/FN(?:;[^:]*)?:([^
+]+)/i) || card.match(/N(?:;[^:]*)?:([^
+]+)/i);
+        var telMatch = card.match(/TEL(?:;[^:]*)?:([^
+]+)/i);
         var rawName = nameMatch ? nameMatch[1].replace(/;/g, " ").trim() : "";
         var rawTel = telMatch ? telMatch[1].replace(/[^\d+]/g, "").trim() : "";
         var cleanTel = rawTel.replace(/\D/g, "").slice(-10);
@@ -1283,10 +1212,12 @@ function importContactsFile(input) {
         }
       });
     } else {
-      var lines = content.split(/\r?\n/).filter(function(l){ return l.trim(); });
+      var lines = content.split(/
+?
+/).filter(function(l){ return l.trim(); });
       lines.forEach(function(line, idx) {
         if (idx === 0 && /name|नाम/i.test(line) && /phone|mobile|tel|नंबर|फ़ोन/i.test(line)) return;
-        var parts = line.split(/[,;\t]/).map(function(p){ return p.replace(/["']/g, "").trim(); });
+        var parts = line.split(/[,;	]/).map(function(p){ return p.replace(/["']/g, "").trim(); });
         var nm = "", ph = "";
         parts.forEach(function(p) {
           var digits = p.replace(/\D/g, "");
