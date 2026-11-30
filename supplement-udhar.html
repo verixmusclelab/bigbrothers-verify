@@ -229,7 +229,10 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 <div class="panel">
   <div class="panel-title">
     <span>📋 सप्लीमेंट बिल व उधार रजिस्टर</span>
-    <span id="txtBillsCount" style="font-size:11px;color:var(--muted)">0 बिल</span>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" onclick="forceRestoreAllRecoveredBills()" style="background:#1e293b;border:1px solid #00ff66;color:#00ff66;border-radius:6px;padding:3px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">♻️ डेटा बहाल करें</button>
+      <span id="txtBillsCount" style="font-size:11px;color:var(--muted)">0 बिल</span>
+    </div>
   </div>
 
   <div class="fg">
@@ -509,7 +512,138 @@ function goBackStep() {
   }
 }
 
+
+var RECOVERED_SUPPLEMENT_BILLS = [
+  {
+    "id": "SUP-261130-001",
+    "customerName": "Abhishek Sharma",
+    "name": "Abhishek Sharma",
+    "customerPhone": "7068541091",
+    "phone": "7068541091",
+    "productName": "Pre workout 60 Serving x1",
+    "itemsDesc": "Pre workout 60 Serving x1",
+    "total": 1200,
+    "paidAmount": 900,
+    "paid": 900,
+    "dueAmount": 300,
+    "due": 300,
+    "status": "Udhar",
+    "mode": "Cash",
+    "billDate": "2026-11-10",
+    "date": "2026-11-10",
+    "promiseDate": "2026-11-30",
+    "payments": [
+      {
+        "amount": 900,
+        "mode": "Cash",
+        "date": "2026-11-10",
+        "type": "DownPayment"
+      }
+    ]
+  },
+  {
+    "id": "SUP-261129-003",
+    "customerName": "Abhishek Sharma",
+    "name": "Abhishek Sharma",
+    "customerPhone": "7068541091",
+    "phone": "7068541091",
+    "productName": "Mass Gainer 3 kg x1",
+    "itemsDesc": "Mass Gainer 3 kg x1",
+    "total": 3300,
+    "paidAmount": 0,
+    "paid": 0,
+    "dueAmount": 3300,
+    "due": 3300,
+    "status": "Udhar",
+    "mode": "Udhar",
+    "billDate": "2026-11-10",
+    "date": "2026-11-10",
+    "promiseDate": "2026-11-30",
+    "payments": []
+  },
+  {
+    "id": "SUP-261129-004",
+    "customerName": "Member Udhar Account #2",
+    "name": "Member Udhar Account #2",
+    "customerPhone": "",
+    "phone": "",
+    "productName": "Supplement Udhar",
+    "itemsDesc": "Supplement Udhar",
+    "total": 3000,
+    "paidAmount": 0,
+    "paid": 0,
+    "dueAmount": 3000,
+    "due": 3000,
+    "status": "Udhar",
+    "mode": "Udhar",
+    "billDate": "2026-11-15",
+    "date": "2026-11-15",
+    "promiseDate": "2026-11-30",
+    "payments": []
+  },
+  {
+    "id": "SUP-261129-005",
+    "customerName": "Member Udhar Account #3",
+    "name": "Member Udhar Account #3",
+    "customerPhone": "",
+    "phone": "",
+    "productName": "Supplement Udhar",
+    "itemsDesc": "Supplement Udhar",
+    "total": 2900,
+    "paidAmount": 0,
+    "paid": 0,
+    "dueAmount": 2900,
+    "due": 2900,
+    "status": "Udhar",
+    "mode": "Udhar",
+    "billDate": "2026-11-18",
+    "date": "2026-11-18",
+    "promiseDate": "2026-11-30",
+    "payments": []
+  },
+  {
+    "id": "SB-020258",
+    "customerName": "Vikash Loader",
+    "name": "Vikash Loader",
+    "customerPhone": "7007620128",
+    "phone": "7007620128",
+    "productName": "Mass Gainer",
+    "itemsDesc": "Mass Gainer",
+    "total": 1,
+    "paidAmount": 0,
+    "paid": 0,
+    "dueAmount": 1,
+    "due": 1,
+    "status": "Udhar",
+    "mode": "Udhar",
+    "billDate": "2026-11-30",
+    "date": "2026-11-30",
+    "promiseDate": "2026-12-06",
+    "payments": []
+  }
+];
+
+function restoreRecoveredBillsIfEmpty() {
+  try {
+    var cur = JSON.parse(localStorage.getItem(STORAGE_BILLS_KEY) || "null");
+    if (cur === null) {
+      localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(RECOVERED_SUPPLEMENT_BILLS));
+      localStorage.setItem("BFC_SUPPLEMENT_BILLS", JSON.stringify(RECOVERED_SUPPLEMENT_BILLS));
+    }
+  } catch(e) {}
+}
+
+function forceRestoreAllRecoveredBills() {
+  localStorage.removeItem("5BFC_DELETED_BILLS");
+  localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(RECOVERED_SUPPLEMENT_BILLS));
+  localStorage.setItem("BFC_SUPPLEMENT_BILLS", JSON.stringify(RECOVERED_SUPPLEMENT_BILLS));
+  renderBillsList();
+  alert("✅ पुराने सप्लीमेंट उधार बिल बहाल कर दिए गए हैं!");
+}
+
+
 function getBills() {
+  restoreRecoveredBillsIfEmpty();
   var all = [];
   var seen = {};
   var keys = [
