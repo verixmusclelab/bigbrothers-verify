@@ -38,9 +38,9 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
 
 <!-- TOP BACK NAVIGATION BAR -->
 <div style="max-width:520px; margin:10px auto; display:flex; justify-content:space-between; align-items:center; background:#111; border:1px solid #ffcc00; padding:10px 14px; border-radius:8px;">
-  <a href="app.html" style="background:#ffcc00; color:#000; text-decoration:none; font-weight:bold; font-size:12px; padding:6px 12px; border-radius:6px; display:inline-flex; align-items:center; gap:5px;">
-    ⬅️ मुख्य मेन्यू (Home)
-  </a>
+  <button type="button" onclick="if(window.history.length>1)history.back();else location.href='app.html';" style="background:#ffcc00; color:#000; font-weight:bold; font-size:12px; padding:6px 12px; border-radius:6px; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+    ⬅️ पीछे (Back)
+  </button>
   <span style="color:#ffcc00; font-size:12px; font-weight:bold;">5 BROTHER'S FITNESS</span>
 </div>
 
@@ -591,8 +591,51 @@ const PINCODE_LOCALITY_MAP = {
 };
 
 const DEFAULT_MASTER_ROSTER = [
-  { id: 1, name: "अभिषेक शर्मा", parentName: "Devendra", phone: "7068541091", joinDate: "2026-10-02", plan: "सामान्य (₹500)", status: "Full Paid", fees: "Paid", slot: "06:30 PM - 07:30 PM", village: "Unnao", totalFee: 500, activeInGym: true },
-  { id: 2, name: "प्रियांशु", parentName: "सुरेश", phone: "8467813176", joinDate: "2026-09-03", plan: "सामान्य (₹500)", status: "Pending", fees: "Due", slot: "06:00 AM - 07:00 AM", village: "Unnao", totalFee: 500, activeInGym: true }
+  { id: 1, name: "अभिषेक शर्मा - मोटोले (Abhishekh Sharma)", father: "Devendra Kumar Sharma", phone: "7068541091", emergency: "", address: "", joinDate: "2026-10-02", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-02", idSubmitted: true },
+  { id: 2, name: "प्रियांशु (Priyanshu)", father: "सुरेश", phone: "8467813176", emergency: "", address: "", joinDate: "2026-09-03", type: "job", status: "Pending", payMode: "Cash", amount: 500, lastPaid: "2026-09-03", idSubmitted: true },
+  { id: 3, name: "विशाल रावत (Vishal Rawat)", father: "Ram Vilash", phone: "8470994110", emergency: "", address: "", joinDate: "2026-09-20", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-20", idSubmitted: true },
+  { id: 4, name: "उदय प्रताप सिंह (Uday Pratap Singh)", father: "Sandip Singh", phone: "9198727555", emergency: "", address: "", joinDate: "2026-10-11", type: "student", status: "Paid", payMode: "Online", amount: 300, lastPaid: "2026-10-11", idSubmitted: true },
+  { id: 5, name: "पवन (Pawan)", father: "Sudeep", phone: "9026899048", emergency: "", address: "", joinDate: "2026-10-12", type: "student", status: "Pending", payMode: "Cash", amount: 300, lastPaid: "2026-09-12", idSubmitted: false },
+  { id: 6, name: "राज राजपूत (Raj Rajput)", father: "Harishchandra", phone: "9169108569", emergency: "", address: "", joinDate: "2026-10-13", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-13", idSubmitted: true },
+  { id: 7, name: "ध्रुव (Dhruv)", father: "-", phone: "9000000001", emergency: "", address: "", joinDate: "2026-10-10", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-10", idSubmitted: true },
+  { id: 8, name: "कमल (Kamal)", father: "-", phone: "6306591914", emergency: "", address: "", joinDate: "2026-10-06", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-06", idSubmitted: true },
+  { id: 9, name: "साहिल (Sahil)", father: "-", phone: "7269081026", emergency: "", address: "", joinDate: "2026-10-06", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-06", idSubmitted: true },
+  { id: 10, name: "प्रवीन रावत (Praveen Rawat)", father: "इन्द्रपाल रावत", phone: "7275005052", emergency: "", address: "", joinDate: "2026-09-29", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-29", idSubmitted: true },
+  { id: 11, name: "दीपक चौहान 1 (Deepak Chauhan I)", father: "Prakash Chauhan", phone: "7037945582", emergency: "", address: "", joinDate: "2026-10-05", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-05", idSubmitted: true },
+  { id: 12, name: "दीपक चौहान 2 (Deepak Chauhan II)", father: "Shri Ram Chauhan", phone: "6351295709", emergency: "", address: "", joinDate: "2026-10-03", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-03", idSubmitted: true },
+  { id: 13, name: "हर्ष सैनी (Harsh Saini)", father: "-", phone: "6393944214", emergency: "", address: "", joinDate: "2026-09-10", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-10", idSubmitted: true },
+  { id: 14, name: "आशीष द्विवेदी (Ashish Diwedi)", father: "-", phone: "8429471919", emergency: "", address: "", joinDate: "2022-01-11", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-11", idSubmitted: true },
+  { id: 15, name: "रितेश रावत (Ritesh Rawat)", father: "Sanna Rawat", phone: "8187974525", emergency: "", address: "", joinDate: "2026-06-08", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-08", idSubmitted: true },
+  { id: 16, name: "तौसीफ (Tauseef)", father: "Mo Shabbir", phone: "7317323893", emergency: "", address: "", joinDate: "2026-06-11", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-11", idSubmitted: true },
+  { id: 17, name: "रवि (Ravi)", father: "रामसनेही", phone: "9936311963", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 18, name: "आयुष (Ayush Yadav)", father: "अच्छे लाल यादव", phone: "9554576369", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 19, name: "आर्यन (Aryan Tiwari)", father: "भूपेश कुमार तिवारी", phone: "9451432141", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 20, name: "नैतिक (Naitik Gupta)", father: "अशोक गुप्ता", phone: "9795238010", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 21, name: "संदीप (Sandip Kashyap)", father: "बबलू कश्यप", phone: "8440812271", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 22, name: "सचिन (Sachin Rajput)", father: "राकेश राजपूत", phone: "9235819564", emergency: "", address: "", joinDate: "2026-10-01", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-01", idSubmitted: true },
+  { id: 23, name: "अर्जुन (Arjun)", father: "रामगोपाल", phone: "7388366670", emergency: "", address: "", joinDate: "2026-10-07", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-07", idSubmitted: true },
+  { id: 24, name: "शहनवाज़ (Shahnawaz)", father: "मो० शब्बीर", phone: "9867742095", emergency: "", address: "", joinDate: "2026-10-05", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-05", idSubmitted: true },
+  { id: 25, name: "शिवा (Shiva Vishwakarma)", father: "रमेश विश्वकर्मा", phone: "7007950135", emergency: "", address: "", joinDate: "2026-09-07", type: "job", status: "Pending", payMode: "Cash", amount: 500, lastPaid: "2026-09-07", idSubmitted: true },
+  { id: 26, name: "अतुल (Atul Vimal)", father: "अनूप", phone: "6306377217", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 27, name: "अंशू (Anshu Verma)", father: "कमलेश", phone: "9044680605", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 28, name: "देवेन्द्र (Devendra)", father: "विनोद", phone: "7905282515", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 29, name: "निरंजन (Niranjan Suryavanshi)", father: "श्रीमती", phone: "8400748946", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 30, name: "आकाश विश्वकर्मा (Akash Vishwakarma)", father: "रमेश विश्वकर्मा", phone: "8953133193", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 31, name: "दिनेश कुमार (Dinesh Kumar)", father: "लल्लन", phone: "7260981026", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 32, name: "राकेश कुमार (Rakesh Kumar)", father: "राज कुमार", phone: "6306591914", emergency: "", address: "", joinDate: "2026-10-08", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-10-08", idSubmitted: true },
+  { id: 33, name: "ऋषभ (Rishabh Sharma)", father: "सुनील शर्मा", phone: "9236515951", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 34, name: "दीपक (Deepak)", father: "पप्पू", phone: "7388264067", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 35, name: "अंकित (Ankit)", father: "श्री राम", phone: "8090416252", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 36, name: "चंदन (Chandan)", father: "श्री भूरे", phone: "8303504842", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 37, name: "राजू (Mr Raju Verma)", father: "-", phone: "9219528229", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 38, name: "राम रतन (Ram Ratan)", father: "श्री सोहन", phone: "7570994547", emergency: "", address: "", joinDate: "2026-09-16", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-16", idSubmitted: true },
+  { id: 39, name: "डॉ ए. के. (Dr A. K Prabhakar)", father: "-", phone: "7268902436", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 40, name: "आयुष प्रभाकर (Ayush Junior)", father: "डॉ ए. के. प्रभाकर", phone: "7268902436", emergency: "", address: "", joinDate: "2026-09-15", type: "student", status: "Paid", payMode: "Online", amount: 300, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 41, name: "इशांत (Ishant Verma)", father: "सुशील कुमार", phone: "8090894105", emergency: "", address: "", joinDate: "2026-09-25", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-25", idSubmitted: true },
+  { id: 42, name: "साहिल वर्मा (Sahil Verma)", father: "शम्मी कपूर", phone: "9336898447", emergency: "", address: "", joinDate: "2026-09-15", type: "job", status: "Paid", payMode: "Online", amount: 500, lastPaid: "2026-09-15", idSubmitted: true },
+  { id: 43, name: "लाला वर्मा (Lala Verma)", father: "श्याम लाल", phone: "6386232805", emergency: "", address: "", joinDate: "2026-09-01", type: "job", status: "Pending", payMode: "Cash", amount: 500, lastPaid: "2026-09-01", idSubmitted: true },
+  { id: 44, name: "सोनू (Sonu)", father: "-", phone: "9198597057", emergency: "", address: "", joinDate: "2026-09-07", type: "job", status: "Paid", payMode: "Cash", amount: 500, lastPaid: "2026-09-07", idSubmitted: true },
+  { id: 45, name: "अरमान (Armaan)", father: "-", phone: "9000000002", emergency: "", address: "", joinDate: "2026-10-15", type: "job", status: "Pending", payMode: "Cash", amount: 500, lastPaid: "2026-09-15", idSubmitted: false }
 ];
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -603,6 +646,7 @@ window.addEventListener("DOMContentLoaded", () => {
   let records = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
   if (records.length === 0) {
     localStorage.setItem("5BFC_MEMBERS", JSON.stringify(DEFAULT_MASTER_ROSTER));
+    localStorage.setItem("bbf_master_records_v4", JSON.stringify(DEFAULT_MASTER_ROSTER));
   }
   renderAdminTable();
   loadMembersFromCloud();
@@ -2057,184 +2101,7 @@ function downloadAdmissionCardNow(customMember = null, lang = 'hi') {
       <div class="no-print">
         <button class="btn-print" onclick="window.print()">🖨️ प्रिंट निकालें / PDF सेव करें</button>
       </div>
-    
-<!-- ======================================================== -->
-<!-- 📤 UNIVERSAL OLD DATA UPLOAD COMPONENT (Excel/CSV/JSON) -->
-<!-- ======================================================== -->
-<div id="universalOldDataUploadBox" style="max-width:540px;margin:24px auto 14px;background:#101626;border:1.5px dashed #00d2ff;border-radius:14px;padding:14px;color:#fff;font-family:sans-serif;box-sizing:border-box;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-    <b style="color:#00d2ff;font-size:13px;">📤 पुराना डेटा अपलोड करें (Upload Old Records)</b>
-    <span style="font-size:10px;background:#003344;color:#00d2ff;padding:2px 8px;border-radius:6px;font-weight:700;">Excel / CSV / JSON</span>
-  </div>
-  <p style="font-size:11px;color:#8c9bb5;margin:0 0 10px;line-height:1.4;">
-    यदि आपके पास पुराने ग्राहकों/कर्मचारियों की एक्सेल, CSV या JSON फाइल है, तो यहाँ से 1-क्लिक में सारा डेटा सिस्टम में जोड़ें।
-  </p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-    <input type="file" id="oldDataFileInput" accept=".csv, .xlsx, .xls, .json" style="display:none" onchange="processUniversalDataUpload(this)">
-    <button type="button" onclick="document.getElementById('oldDataFileInput').click()" style="flex:1;min-width:140px;background:#00d2ff;color:#000;border:none;padding:10px;border-radius:8px;font-size:12px;font-weight:900;cursor:pointer;">
-      📁 फाइल चुनें व अपलोड करें
-    </button>
-    <button type="button" onclick="downloadSampleUploadCSV()" style="background:#1b2540;color:#ffb800;border:1px solid #ffb800;padding:10px 12px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
-      📥 Sample CSV
-    </button>
-  </div>
-  <div id="uploadStatusMsg" style="font-size:11.5px;color:#00e676;margin-top:8px;font-weight:bold;display:none;"></div>
-</div>
-
-<script>
-function processUniversalDataUpload(input) {
-  var file = input.files && input.files[0];
-  if (!file) return;
-  var status = document.getElementById("uploadStatusMsg");
-  status.style.display = "block";
-  status.style.color = "#ffb800";
-  status.textContent = "⏳ फाइल लोड व प्रोसेस हो रही है...";
-
-  var ext = file.name.split('.').pop().toLowerCase();
-  var reader = new FileReader();
-
-  if (ext === "json") {
-    reader.onload = function(e) {
-      try {
-        var data = JSON.parse(e.target.result);
-        if (!Array.isArray(data)) data = [data];
-        mergeUploadedRecords(data);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + data.length + " पुराने रिकॉर्ड्स सफलतापूर्वक जोड़ दिए गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ अमान्य JSON फाइल!";
-      }
-    };
-    reader.readAsText(file);
-  } else if (ext === "csv" || ext === "txt") {
-    reader.onload = function(e) {
-      try {
-        var text = e.target.result;
-        var lines = text.split(/\r?\n/).filter(function(l){ return l.trim(); });
-        if (lines.length < 2) {
-          status.style.color = "#ff5252";
-          status.textContent = "❌ फाइल में कोई डेटा नहीं है!";
-          return;
-        }
-        var headers = lines[0].split(',').map(function(h){ return h.replace(/["']/g, '').trim().toLowerCase(); });
-        var records = [];
-        for (var i = 1; i < lines.length; i++) {
-          var vals = lines[i].split(',').map(function(v){ return v.replace(/["']/g, '').trim(); });
-          var obj = { id: Date.now() + i };
-          headers.forEach(function(h, idx) {
-            var val = vals[idx] || "";
-            if (h.includes("name") || h.includes("नाम")) obj.name = val;
-            else if (h.includes("phone") || h.includes("mobile") || h.includes("फोन")) obj.phone = val;
-            else if (h.includes("fee") || h.includes("amount") || h.includes("रकम")) obj.totalFee = Number(val) || 500;
-            else if (h.includes("date") || h.includes("join") || h.includes("तारीख")) obj.joinDate = val;
-            else if (h.includes("father") || h.includes("पिता")) obj.parentName = val;
-            else if (h.includes("role") || h.includes("designation") || h.includes("पद")) obj.role = val;
-            else if (h.includes("salary") || h.includes("वेतन")) obj.salary = Number(val) || 0;
-            else if (h.includes("status") || h.includes("स्थिति")) obj.status = val;
-            else obj[h] = val;
-          });
-          if (obj.name || obj.phone) {
-            if (!obj.status) obj.status = "Paid";
-            records.push(obj);
-          }
-        }
-        mergeUploadedRecords(records);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + records.length + " पुराने रिकॉर्ड्स सफलतापूर्वक जोड़ दिए गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ CSV प्रोसेस करने में त्रुटि: " + err.message;
-      }
-    };
-    reader.readAsText(file);
-  } else if (ext === "xlsx" || ext === "xls") {
-    if (typeof XLSX === "undefined") {
-      var script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-      script.onload = function() { processUniversalDataUpload(input); };
-      document.head.appendChild(script);
-      return;
-    }
-    reader.onload = function(e) {
-      try {
-        var data = new Uint8Array(e.target.result);
-        var workbook = XLSX.read(data, {type: 'array'});
-        var sheetName = workbook.SheetNames[0];
-        var sheet = workbook.Sheets[sheetName];
-        var json = XLSX.utils.sheet_to_json(sheet);
-        mergeUploadedRecords(json);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + json.length + " पुराने रिकॉर्ड्स सफलतापूर्वक लोड हो गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ Excel प्रोसेस करने में त्रुटि!";
-      }
-    };
-    reader.readAsArrayBuffer(file);
-  }
-}
-
-function mergeUploadedRecords(newArr) {
-  if (!Array.isArray(newArr) || !newArr.length) return;
-  
-  // Detect if staff or member
-  var isStaffPage = window.location.pathname.includes("staff") || document.getElementById("stfRole");
-  var storageKeys = isStaffPage ? ["bfc_staff_list", "5BFC_EMPLOYEES", "om_staff_master_v2"] : ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions"];
-  
-  storageKeys.forEach(function(k) {
-    var existing = [];
-    try { existing = JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){}
-    var phoneMap = {};
-    existing.forEach(function(item){ if(item.phone) phoneMap[String(item.phone).slice(-10)] = true; });
-    
-    newArr.forEach(function(row) {
-      var p = String(row.phone || "").replace(/\D/g, "").slice(-10);
-      if (!p || !phoneMap[p]) {
-        if (!row.id) row.id = Date.now() + Math.floor(Math.random()*1000);
-        existing.push(row);
-        if (p) phoneMap[p] = true;
-      }
-    });
-    localStorage.setItem(k, JSON.stringify(existing));
-  });
-
-  // Also sync to cloud if db available
-  if (typeof db !== "undefined" && db.collection) {
-    try {
-      var colName = isStaffPage ? "staff" : "members";
-      newArr.forEach(function(row) {
-        var docId = String(row.id || row.phone || Date.now());
-        db.collection(colName).doc(docId).set(row, { merge: true }).catch(function(){});
-      });
-    } catch(e){}
-  }
-
-  // Refresh table if render function exists
-  if (typeof renderAdminTable === "function") renderAdminTable();
-  if (typeof renderRemoveList === "function") renderRemoveList();
-  if (typeof renderCollection === "function") renderCollection();
-  if (typeof renderMemberAttendance === "function") renderMemberAttendance();
-  if (typeof renderEmployeeAttendance === "function") renderEmployeeAttendance();
-}
-
-function downloadSampleUploadCSV() {
-  var isStaff = window.location.pathname.includes("staff") || document.getElementById("stfRole");
-  var sample = isStaff 
-    ? "Name,Phone,Role,Salary,JoiningDate,FatherName,Address\nRahul Sharma,9876543210,Trainer,15000,2026-01-10,Ramesh Sharma,Unnao\nAmit Kumar,9876543211,Support,8000,2026-02-01,Sohan Kumar,Kanpur"
-    : "Name,Phone,PlanFee,PaidFee,JoiningDate,ParentName,Address,Batch\nRohit Singh,9876543210,500,500,2026-10-01,Suresh Singh,Unnao,Morning\nVikas Verma,9876543212,500,500,2026-10-05,Mahesh Verma,Akrampur,Evening";
-  
-  var blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = isStaff ? "Sample_Staff_Upload.csv" : "Sample_Members_Upload.csv";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-</script>
-
-</body>
+    </body>
     </html>
   `);
   printWin.document.close();
@@ -2416,182 +2283,5 @@ function downloadSampleUploadCSV() {
   }
 })();
 </script>
-
-<!-- ======================================================== -->
-<!-- 📤 UNIVERSAL OLD DATA UPLOAD COMPONENT (Excel/CSV/JSON) -->
-<!-- ======================================================== -->
-<div id="universalOldDataUploadBox" style="max-width:540px;margin:24px auto 14px;background:#101626;border:1.5px dashed #00d2ff;border-radius:14px;padding:14px;color:#fff;font-family:sans-serif;box-sizing:border-box;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-    <b style="color:#00d2ff;font-size:13px;">📤 पुराना डेटा अपलोड करें (Upload Old Records)</b>
-    <span style="font-size:10px;background:#003344;color:#00d2ff;padding:2px 8px;border-radius:6px;font-weight:700;">Excel / CSV / JSON</span>
-  </div>
-  <p style="font-size:11px;color:#8c9bb5;margin:0 0 10px;line-height:1.4;">
-    यदि आपके पास पुराने ग्राहकों/कर्मचारियों की एक्सेल, CSV या JSON फाइल है, तो यहाँ से 1-क्लिक में सारा डेटा सिस्टम में जोड़ें।
-  </p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-    <input type="file" id="oldDataFileInput" accept=".csv, .xlsx, .xls, .json" style="display:none" onchange="processUniversalDataUpload(this)">
-    <button type="button" onclick="document.getElementById('oldDataFileInput').click()" style="flex:1;min-width:140px;background:#00d2ff;color:#000;border:none;padding:10px;border-radius:8px;font-size:12px;font-weight:900;cursor:pointer;">
-      📁 फाइल चुनें व अपलोड करें
-    </button>
-    <button type="button" onclick="downloadSampleUploadCSV()" style="background:#1b2540;color:#ffb800;border:1px solid #ffb800;padding:10px 12px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;">
-      📥 Sample CSV
-    </button>
-  </div>
-  <div id="uploadStatusMsg" style="font-size:11.5px;color:#00e676;margin-top:8px;font-weight:bold;display:none;"></div>
-</div>
-
-<script>
-function processUniversalDataUpload(input) {
-  var file = input.files && input.files[0];
-  if (!file) return;
-  var status = document.getElementById("uploadStatusMsg");
-  status.style.display = "block";
-  status.style.color = "#ffb800";
-  status.textContent = "⏳ फाइल लोड व प्रोसेस हो रही है...";
-
-  var ext = file.name.split('.').pop().toLowerCase();
-  var reader = new FileReader();
-
-  if (ext === "json") {
-    reader.onload = function(e) {
-      try {
-        var data = JSON.parse(e.target.result);
-        if (!Array.isArray(data)) data = [data];
-        mergeUploadedRecords(data);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + data.length + " पुराने रिकॉर्ड्स सफलतापूर्वक जोड़ दिए गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ अमान्य JSON फाइल!";
-      }
-    };
-    reader.readAsText(file);
-  } else if (ext === "csv" || ext === "txt") {
-    reader.onload = function(e) {
-      try {
-        var text = e.target.result;
-        var lines = text.split(/\r?\n/).filter(function(l){ return l.trim(); });
-        if (lines.length < 2) {
-          status.style.color = "#ff5252";
-          status.textContent = "❌ फाइल में कोई डेटा नहीं है!";
-          return;
-        }
-        var headers = lines[0].split(',').map(function(h){ return h.replace(/["']/g, '').trim().toLowerCase(); });
-        var records = [];
-        for (var i = 1; i < lines.length; i++) {
-          var vals = lines[i].split(',').map(function(v){ return v.replace(/["']/g, '').trim(); });
-          var obj = { id: Date.now() + i };
-          headers.forEach(function(h, idx) {
-            var val = vals[idx] || "";
-            if (h.includes("name") || h.includes("नाम")) obj.name = val;
-            else if (h.includes("phone") || h.includes("mobile") || h.includes("फोन")) obj.phone = val;
-            else if (h.includes("fee") || h.includes("amount") || h.includes("रकम")) obj.totalFee = Number(val) || 500;
-            else if (h.includes("date") || h.includes("join") || h.includes("तारीख")) obj.joinDate = val;
-            else if (h.includes("father") || h.includes("पिता")) obj.parentName = val;
-            else if (h.includes("role") || h.includes("designation") || h.includes("पद")) obj.role = val;
-            else if (h.includes("salary") || h.includes("वेतन")) obj.salary = Number(val) || 0;
-            else if (h.includes("status") || h.includes("स्थिति")) obj.status = val;
-            else obj[h] = val;
-          });
-          if (obj.name || obj.phone) {
-            if (!obj.status) obj.status = "Paid";
-            records.push(obj);
-          }
-        }
-        mergeUploadedRecords(records);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + records.length + " पुराने रिकॉर्ड्स सफलतापूर्वक जोड़ दिए गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ CSV प्रोसेस करने में त्रुटि: " + err.message;
-      }
-    };
-    reader.readAsText(file);
-  } else if (ext === "xlsx" || ext === "xls") {
-    if (typeof XLSX === "undefined") {
-      var script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-      script.onload = function() { processUniversalDataUpload(input); };
-      document.head.appendChild(script);
-      return;
-    }
-    reader.onload = function(e) {
-      try {
-        var data = new Uint8Array(e.target.result);
-        var workbook = XLSX.read(data, {type: 'array'});
-        var sheetName = workbook.SheetNames[0];
-        var sheet = workbook.Sheets[sheetName];
-        var json = XLSX.utils.sheet_to_json(sheet);
-        mergeUploadedRecords(json);
-        status.style.color = "#00e676";
-        status.textContent = "✅ " + json.length + " पुराने रिकॉर्ड्स सफलतापूर्वक लोड हो गए!";
-      } catch(err) {
-        status.style.color = "#ff5252";
-        status.textContent = "❌ Excel प्रोसेस करने में त्रुटि!";
-      }
-    };
-    reader.readAsArrayBuffer(file);
-  }
-}
-
-function mergeUploadedRecords(newArr) {
-  if (!Array.isArray(newArr) || !newArr.length) return;
-  
-  // Detect if staff or member
-  var isStaffPage = window.location.pathname.includes("staff") || document.getElementById("stfRole");
-  var storageKeys = isStaffPage ? ["bfc_staff_list", "5BFC_EMPLOYEES", "om_staff_master_v2"] : ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions"];
-  
-  storageKeys.forEach(function(k) {
-    var existing = [];
-    try { existing = JSON.parse(localStorage.getItem(k) || "[]"); } catch(e){}
-    var phoneMap = {};
-    existing.forEach(function(item){ if(item.phone) phoneMap[String(item.phone).slice(-10)] = true; });
-    
-    newArr.forEach(function(row) {
-      var p = String(row.phone || "").replace(/\D/g, "").slice(-10);
-      if (!p || !phoneMap[p]) {
-        if (!row.id) row.id = Date.now() + Math.floor(Math.random()*1000);
-        existing.push(row);
-        if (p) phoneMap[p] = true;
-      }
-    });
-    localStorage.setItem(k, JSON.stringify(existing));
-  });
-
-  // Also sync to cloud if db available
-  if (typeof db !== "undefined" && db.collection) {
-    try {
-      var colName = isStaffPage ? "staff" : "members";
-      newArr.forEach(function(row) {
-        var docId = String(row.id || row.phone || Date.now());
-        db.collection(colName).doc(docId).set(row, { merge: true }).catch(function(){});
-      });
-    } catch(e){}
-  }
-
-  // Refresh table if render function exists
-  if (typeof renderAdminTable === "function") renderAdminTable();
-  if (typeof renderRemoveList === "function") renderRemoveList();
-  if (typeof renderCollection === "function") renderCollection();
-  if (typeof renderMemberAttendance === "function") renderMemberAttendance();
-  if (typeof renderEmployeeAttendance === "function") renderEmployeeAttendance();
-}
-
-function downloadSampleUploadCSV() {
-  var isStaff = window.location.pathname.includes("staff") || document.getElementById("stfRole");
-  var sample = isStaff 
-    ? "Name,Phone,Role,Salary,JoiningDate,FatherName,Address\nRahul Sharma,9876543210,Trainer,15000,2026-01-10,Ramesh Sharma,Unnao\nAmit Kumar,9876543211,Support,8000,2026-02-01,Sohan Kumar,Kanpur"
-    : "Name,Phone,PlanFee,PaidFee,JoiningDate,ParentName,Address,Batch\nRohit Singh,9876543210,500,500,2026-10-01,Suresh Singh,Unnao,Morning\nVikas Verma,9876543212,500,500,2026-10-05,Mahesh Verma,Akrampur,Evening";
-  
-  var blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = isStaff ? "Sample_Staff_Upload.csv" : "Sample_Members_Upload.csv";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-</script>
-
 </body>
 </html>

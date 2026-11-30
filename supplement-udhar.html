@@ -336,6 +336,12 @@ function toLocalISO(d) {
 }
 
 function goBackStep() {
+  var rMod = document.getElementById("modSupplementReceipt");
+  if (rMod && rMod.classList.contains("open")) { rMod.classList.remove("open"); return; }
+  var cMod = document.getElementById("modContactPicker");
+  if (cMod && cMod.classList.contains("open")) { cMod.classList.remove("open"); return; }
+  var pMod = document.getElementById("modPayUdhar");
+  if (pMod && pMod.classList.contains("open")) { pMod.classList.remove("open"); return; }
   if (window.parent && window.parent !== window && typeof window.parent.closeRichPortal === "function") {
     window.parent.closeRichPortal();
     return;
@@ -348,9 +354,44 @@ function goBackStep() {
 }
 
 function getBills() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_BILLS_KEY) || localStorage.getItem("BFC_SUPPLEMENT_BILLS") || "[]");
-  } catch(e) { return []; }
+  var all = [];
+  var seen = {};
+  var keys = [
+    STORAGE_BILLS_KEY, "BFC_SUPPLEMENT_BILLS", "supplement_bills",
+    "5BFC_SUPPLEMENT_UDHAR", "BFC_SUPPLEMENT_UDHAR", "supplement_udhar",
+    "5BFC_UDHAR", "bfc_udhar", "5BFC_UDHAR_BILLS", "bfc_udhar_bills", "udhar_bills",
+    "5BFC_SUPPLEMENTS", "bfc_supplement_bills"
+  ];
+  keys.forEach(function(k) {
+    try {
+      var raw = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(raw)) {
+        raw.forEach(function(item, idx) {
+          if (!item) return;
+          var tot = Number(item.total || item.totalAmt || item.amount || 0);
+          var paid = Number(item.paidAmount != null ? item.paidAmount : (item.paid != null ? item.paid : (item.received || 0)));
+          var due = Number(item.dueAmount != null ? item.dueAmount : (item.due != null ? item.due : Math.max(0, tot - paid)));
+          var norm = Object.assign({}, item, {
+            id: item.id || item.billNo || ("SB-" + k + "-" + idx),
+            customerName: item.customerName || item.name || item.memberName || "ग्राहक",
+            customerPhone: item.customerPhone || item.phone || item.mobile || "",
+            productName: item.productName || item.itemsDesc || item.product || item.item || "Supplement",
+            total: tot > 0 ? tot : (paid + due),
+            paidAmount: paid,
+            dueAmount: due,
+            billDate: item.billDate || item.date || "",
+            mode: item.mode || item.payMode || item.paymentMode || "Cash"
+          });
+          var sig = String(norm.id) + "|" + norm.customerName.toLowerCase() + "|" + norm.total + "|" + norm.dueAmount;
+          if (!seen[sig]) {
+            seen[sig] = true;
+            all.push(norm);
+          }
+        });
+      }
+    } catch(e) {}
+  });
+  return all;
 }
 
 function setBills(list) {
