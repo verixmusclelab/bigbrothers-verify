@@ -298,6 +298,68 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
   </div>
 </div>
 
+<!-- EDIT BILL MODAL -->
+<div class="modal-ov" id="modEditBill">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h3>✏️ सप्लीमेंट बिल एडिट करें</h3>
+      <button type="button" class="x-btn" onclick="closeEditBillModal()">&times;</button>
+    </div>
+    <form id="frmEditBill" onsubmit="saveEditedBill(event)">
+      <input type="hidden" id="ebId">
+      <div class="row-2">
+        <div class="fg">
+          <label>ग्राहक का नाम *</label>
+          <input type="text" class="fc" id="ebName" required>
+        </div>
+        <div class="fg">
+          <label>मोबाइल नंबर *</label>
+          <input type="tel" class="fc" id="ebPhone" maxlength="10" required>
+        </div>
+      </div>
+      <div class="fg">
+        <label>प्रोडक्ट / सामान *</label>
+        <input type="text" class="fc" id="ebProduct" required>
+      </div>
+      <div class="row-2">
+        <div class="fg">
+          <label>कुल रकम (₹) *</label>
+          <input type="number" class="fc" id="ebTotal" required min="0" oninput="calcEditBillDue()">
+        </div>
+        <div class="fg">
+          <label>जमा रकम (₹) *</label>
+          <input type="number" class="fc" id="ebPaid" required min="0" oninput="calcEditBillDue()">
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="fg">
+          <label>बकाया रकम (Due ₹)</label>
+          <input type="text" class="fc" id="ebDue" readonly style="color:var(--red);font-weight:900;">
+        </div>
+        <div class="fg">
+          <label>माध्यम (Mode)</label>
+          <select class="fc" id="ebMode">
+            <option value="Cash">Cash</option>
+            <option value="Online">Online / UPI</option>
+            <option value="Udhar">Udhar</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="fg">
+          <label>बिल की तारीख</label>
+          <input type="date" class="fc" id="ebDate">
+        </div>
+        <div class="fg">
+          <label>वादा तारीख (Promise Date)</label>
+          <input type="date" class="fc" id="ebPromise">
+        </div>
+      </div>
+      <button type="submit" class="btn-act btn-gold">💾 बदलाव सेव करें</button>
+    </form>
+  </div>
+</div>
+
 <!-- OFFICIAL SUPPLEMENT UDHAR RECEIPT MODAL -->
 <div class="modal-ov" id="modSupplementReceipt">
   <div class="modal-box" style="max-width:480px;background:#141414;border:2px solid #ffcc00;">
@@ -963,6 +1025,7 @@ function renderBillsList() {
         <button type="button" class="btn-mini bm-rcpt" onclick="openReceiptAndDownloadById('${b.id}')">🧾 रसीद</button>
         <button type="button" class="btn-mini bm-wa" onclick="sendUdharWhatsApp('${String(b.customerName || b.name).replace(/'/g, "")}', '${b.customerPhone || b.phone}', ${due}, '${String(b.productName || b.itemsDesc).replace(/'/g, "")}', '${b.id}', ${Number(b.total || 0)}, ${paid})">📲 Customer</button>
         <button type="button" class="btn-mini bm-rcpt" onclick="sendSelfById('${b.id}')">📲 Self</button>
+        <button type="button" class="btn-mini bm-pay" style="background:#38bdf8;" onclick="openEditBillModal('${b.id}')">✏️ Edit</button>
         <button type="button" class="btn-mini bm-del" onclick="deleteBill('${b.id}')">🗑️ हटाएं</button>
       </div>
     `;
@@ -1127,6 +1190,83 @@ function addDeletedBillId(billId) {
     localStorage.setItem("5BFC_DELETED_BILLS", JSON.stringify(delIds));
   }
 }
+
+
+function openEditBillModal(billId) {
+  var bills = getBills();
+  var b = bills.find(function(x){ return String(x.id) === String(billId); });
+  if (!b) return;
+  document.getElementById("ebId").value = b.id;
+  document.getElementById("ebName").value = b.customerName || b.name || "";
+  document.getElementById("ebPhone").value = b.customerPhone || b.phone || "";
+  document.getElementById("ebProduct").value = b.productName || b.itemsDesc || "";
+  document.getElementById("ebTotal").value = Number(b.total || 0);
+  document.getElementById("ebPaid").value = Number(b.paidAmount != null ? b.paidAmount : (b.paid || 0));
+  document.getElementById("ebMode").value = b.mode || "Cash";
+  document.getElementById("ebDate").value = b.billDate || b.date || toLocalISO(new Date());
+  document.getElementById("ebPromise").value = b.promiseDate || "";
+  calcEditBillDue();
+  pushModalHistory("editBillModal");
+  document.getElementById("modEditBill").classList.add("open");
+}
+
+function closeEditBillModal(fromPopstate) {
+  var m = document.getElementById("modEditBill");
+  if (m) m.classList.remove("open");
+  if (!fromPopstate && window.history && window.history.state && window.history.state.modal === "editBillModal") {
+    try { window.history.back(); } catch(e) {}
+  }
+}
+
+function calcEditBillDue() {
+  var tot = Number((document.getElementById("ebTotal") && document.getElementById("ebTotal").value) || 0);
+  var paid = Number((document.getElementById("ebPaid") && document.getElementById("ebPaid").value) || 0);
+  var due = Math.max(0, tot - paid);
+  var el = document.getElementById("ebDue");
+  if (el) el.value = "₹" + due.toLocaleString("en-IN");
+}
+
+function saveEditedBill(e) {
+  e.preventDefault();
+  var billId = document.getElementById("ebId").value;
+  var name = document.getElementById("ebName").value.trim();
+  var phone = document.getElementById("ebPhone").value.trim();
+  var prod = document.getElementById("ebProduct").value.trim();
+  var total = Number(document.getElementById("ebTotal").value || 0);
+  var paid = Number(document.getElementById("ebPaid").value || 0);
+  var mode = document.getElementById("ebMode").value;
+  var bDate = document.getElementById("ebDate").value || toLocalISO(new Date());
+  var pDate = document.getElementById("ebPromise").value || "";
+  var due = Math.max(0, total - paid);
+
+  var bills = getBills();
+  bills.forEach(function(b) {
+    if (String(b.id) === String(billId)) {
+      b.customerName = name;
+      b.name = name;
+      b.customerPhone = phone;
+      b.phone = phone;
+      b.productName = prod;
+      b.itemsDesc = prod;
+      b.total = total;
+      b.paidAmount = paid;
+      b.paid = paid;
+      b.dueAmount = due;
+      b.due = due;
+      b.status = due === 0 ? "Paid" : "Udhar";
+      b.mode = mode;
+      b.billDate = bDate;
+      b.date = bDate;
+      b.promiseDate = pDate;
+    }
+  });
+
+  setBills(bills);
+  closeEditBillModal();
+  renderBillsList();
+  checkPreviousUdharForCustomer();
+}
+
 
 function deleteBill(billId) {
   if (!confirm("क्या आप इस सप्लीमेंट बिल को वाकई हटाना चाहते हैं?")) return;
