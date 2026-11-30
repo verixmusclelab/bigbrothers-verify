@@ -225,14 +225,8 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
       <h3>👥 संपर्क चुनें (Gym Members &amp; Contacts)</h3>
       <button type="button" class="x-btn" onclick="closeContactModal()">&times;</button>
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-      <input type="file" id="importContactsInput" accept=".vcf,.csv,.txt" style="display:none" onchange="importContactsFile(this)">
-      <button type="button" onclick="document.getElementById('importContactsInput').click()" style="flex:1;background:#00d2ff;color:#000;border:none;padding:8px 10px;border-radius:8px;font-size:11.5px;font-weight:900;cursor:pointer;">
-        📥 फ़ोन Contacts (.vcf / .csv) लोड करें
-      </button>
-    </div>
     <div class="fg">
-      <input type="text" class="fc" id="searchContactInput" placeholder="🔍 पूरी लिस्ट में नाम या नंबर खोजें..." oninput="renderContactList()">
+      <input type="text" class="fc" id="searchContactInput" placeholder="🔍 नाम या नंबर खोजें..." oninput="renderContactList()">
     </div>
     <div id="contactResultsList" style="max-height:60vh;overflow-y:auto;"></div>
   </div>
@@ -479,15 +473,11 @@ function openPayUdharModal(billId) {
   document.getElementById("puPayAmt").value = due;
   document.getElementById("puPayAmt").max = due;
   document.getElementById("puDate").value = new Date().toISOString().slice(0, 10);
-  pushModalHistory("payUdharModal");
   document.getElementById("modPayUdhar").classList.add("open");
 }
 
-function closePayModal(fromPopstate) {
+function closePayModal() {
   document.getElementById("modPayUdhar").classList.remove("open");
-  if (!fromPopstate && window.history && window.history.state && window.history.state.modal === "payUdharModal") {
-    try { window.history.back(); } catch(e) {}
-  }
 }
 
 function submitUdharPayment(e) {
@@ -529,199 +519,84 @@ function deleteBill(billId) {
   renderBillsList();
 }
 
-
-function getSavedContacts() {
-  try {
-    return JSON.parse(localStorage.getItem("5BFC_PHONE_CONTACTS") || "[]");
-  } catch(e) { return []; }
-}
-
-function setSavedContacts(list) {
-  try {
-    localStorage.setItem("5BFC_PHONE_CONTACTS", JSON.stringify(list));
-  } catch(e) {}
-}
-
-function triggerSafeContactPicker() {
+// ========================================================
+// CRASH-PROOF SAFE CONTACT PICKER & MEMBER SELECTOR
+// ========================================================
+async function triggerSafeContactPicker() {
+  // Try native navigator.contacts only inside safe try/catch
+  var hasNativeContacts = ('contacts' in navigator && 'ContactsManager' in window);
+  if (hasNativeContacts) {
+    try {
+      const props = ['name', 'tel'];
+      const opts = { multiple: false };
+      const contacts = await navigator.contacts.select(props, opts);
+      if (contacts && contacts.length > 0) {
+        var c = contacts[0];
+        var cName = (c.name && c.name[0]) || "";
+        var cTel = (c.tel && c.tel[0]) || "";
+        cTel = cTel.replace(/\D/g, "").slice(-10);
+        if (cName) document.getElementById("bCustName").value = cName;
+        if (cTel) document.getElementById("bCustPhone").value = cTel;
+        return; // Success, no need for modal
+      }
+    } catch(err) {
+      console.warn("Native contact picker canceled or unsupported, falling back safely:", err);
+      // Fallback directly to Gym Members & search modal without crashing!
+    }
+  }
+  // Open Safe Contact Selector Modal
   openContactModal();
 }
 
 function openContactModal() {
-  pushModalHistory("contactModal");
-  var inp = document.getElementById("searchContactInput");
-  if (inp) inp.value = "";
+  document.getElementById("searchContactInput").value = "";
   renderContactList();
-  var mod = document.getElementById("modContactPicker");
-  if (mod) mod.classList.add("open");
+  document.getElementById("modContactPicker").classList.add("open");
 }
 
-function closeContactModal(fromPopstate) {
-  var mod = document.getElementById("modContactPicker");
-  if (mod) mod.classList.remove("open");
-  if (!fromPopstate && window.history && window.history.state && window.history.state.modal === "contactModal") {
-    try { window.history.back(); } catch(e) {}
-  }
-}
-
-function importContactsFile(input) {
-  var file = input.files && input.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  var ext = file.name.split(".").pop().toLowerCase();
-
-  reader.onload = function(ev) {
-    var content = ev.target.result || "";
-    var imported = [];
-
-    if (ext === "vcf") {
-      var cards = content.split(/END:VCARD/i);
-      cards.forEach(function(card) {
-        var nameMatch = card.match(/FN(?:;[^:]*)?:([^
-]+)/i) || card.match(/N(?:;[^:]*)?:([^
-]+)/i);
-        var telMatch = card.match(/TEL(?:;[^:]*)?:([^
-]+)/i);
-        var rawName = nameMatch ? nameMatch[1].replace(/;/g, " ").trim() : "";
-        var rawTel = telMatch ? telMatch[1].replace(/[^\d+]/g, "").trim() : "";
-        var cleanTel = rawTel.replace(/\D/g, "").slice(-10);
-        if (rawName || cleanTel) {
-          imported.push({
-            name: rawName || "Contact",
-            phone: cleanTel || rawTel
-          });
-        }
-      });
-    } else {
-      var lines = content.split(/\r?\n/).filter(function(l){ return l.trim(); });
-      lines.forEach(function(line, idx) {
-        if (idx === 0 && /name|नाम/i.test(line) && /phone|mobile|tel|नंबर|फ़ोन/i.test(line)) return;
-        var parts = line.split(/[,;\t]/).map(function(p){ return p.replace(/["']/g, "").trim(); });
-        var nm = "";
-        var ph = "";
-        parts.forEach(function(p) {
-          var digits = p.replace(/\D/g, "");
-          if (digits.length >= 10 && !ph) ph = digits.slice(-10);
-          else if (p && !nm) nm = p;
-        });
-        if (nm || ph) {
-          imported.push({ name: nm || "Contact", phone: ph || parts[1] || "" });
-        }
-      });
-    }
-
-    if (!imported.length) {
-      alert("❌ इस फ़ाइल में कोई कॉन्टैक्ट नहीं मिला। कृपया .vcf या .csv फ़ाइल चुनें।");
-      return;
-    }
-
-    var existing = getSavedContacts();
-    var seen = {};
-    existing.forEach(function(c) {
-      seen[(c.name || "").toLowerCase() + "_" + (c.phone || "")] = true;
-    });
-
-    var added = 0;
-    imported.forEach(function(c) {
-      var k = (c.name || "").toLowerCase() + "_" + (c.phone || "");
-      if (!seen[k]) {
-        seen[k] = true;
-        existing.push(c);
-        added++;
-      }
-    });
-
-    setSavedContacts(existing);
-    renderContactList();
-    alert("✅ " + added + " नए कॉन्टैक्ट्स लोड हो गए! (कुल: " + existing.length + ")");
-  };
-
-  reader.readAsText(file);
-  input.value = "";
+function closeContactModal() {
+  document.getElementById("modContactPicker").classList.remove("open");
 }
 
 function renderContactList() {
-  var q = ((document.getElementById("searchContactInput") && document.getElementById("searchContactInput").value) || "").trim().toLowerCase();
+  var q = (document.getElementById("searchContactInput").value || "").trim().toLowerCase();
   var container = document.getElementById("contactResultsList");
-  if (!container) return;
   container.innerHTML = "";
 
-  var combined = [];
-  var seenPhones = {};
-
-  // 1. Imported phone contacts
-  getSavedContacts().forEach(function(c) {
-    var key = (c.name || "").toLowerCase() + "_" + (c.phone || "");
-    if (!seenPhones[key]) {
-      seenPhones[key] = true;
-      combined.push({ name: c.name || "Contact", phone: c.phone || "", tag: "Contact" });
-    }
-  });
-
-  // 2. Gym members from localStorage
+  var members = [];
   try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || localStorage.getItem("bbf_master_records_v4") || "[]");
-    members.forEach(function(m) {
-      var key = (m.name || "").toLowerCase() + "_" + (m.phone || "");
-      if (!seenPhones[key] && (m.name || m.phone)) {
-        seenPhones[key] = true;
-        combined.push({ name: m.name || "Member", phone: m.phone || "", tag: m.village || "Member" });
-      }
-    });
+    members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || localStorage.getItem("bbf_master_records_v4") || "[]");
   } catch(e) {}
 
-  var filtered = combined.filter(function(item) {
-    if (!q) return true;
-    return (item.name || "").toLowerCase().includes(q) || String(item.phone || "").includes(q);
+  var filtered = members.filter(function(m) {
+    return (m.name || "").toLowerCase().includes(q) || (m.phone || "").includes(q);
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = '<div style="color:#aaa;font-size:12px;text-align:center;padding:16px;">कोई संपर्क नहीं मिला। ऊपर से Contacts (.vcf / .csv) अपलोड करें या सीधे नाम/नंबर लिखें।</div>';
+    container.innerHTML = '<div style="color:#aaa;font-size:12px;text-align:center;padding:16px;">कोई सदस्य नहीं मिला। आप मैन्युअल नाम व नंबर दर्ज कर सकते हैं।</div>';
     return;
   }
 
-  filtered.slice(0, 100).forEach(function(item) {
+  filtered.slice(0, 30).forEach(function(m) {
     var div = document.createElement("div");
     div.className = "contact-item";
     div.innerHTML = `
       <div>
-        <b style="color:#fff;font-size:13px;">${item.name}</b><br>
-        <span style="color:#8c9bb5;font-size:11px;">📞 ${item.phone || "-"} | ${item.tag}</span>
+        <b style="color:#fff;font-size:13px;">${m.name}</b><br>
+        <span style="color:#8c9bb5;font-size:11px;">📞 ${m.phone} | ${m.village || 'Member'}</span>
       </div>
-      <button type="button" style="background:var(--gold);color:#000;border:none;padding:6px 10px;border-radius:6px;font-weight:bold;font-size:11px;cursor:pointer;">
+      <button type="button" style="background:var(--gold);color:#000;border:none;padding:5px 10px;border-radius:6px;font-weight:bold;font-size:11px;cursor:pointer;">
         चुनें ➔
       </button>
     `;
     div.onclick = function() {
-      var nEl = document.getElementById("bCustName");
-      var pEl = document.getElementById("bCustPhone");
-      if (nEl) nEl.value = item.name || "";
-      if (pEl) pEl.value = String(item.phone || "").replace(/\D/g, "").slice(-10);
+      document.getElementById("bCustName").value = m.name || "";
+      document.getElementById("bCustPhone").value = (m.phone || "").replace(/\D/g, "").slice(-10);
       closeContactModal();
     };
     container.appendChild(div);
   });
 }
-
-function pushModalHistory(modalName) {
-  try {
-    if (window.history && window.history.pushState) {
-      window.history.pushState({ modal: modalName }, "", window.location.href);
-    }
-  } catch(e) {}
-}
-
-window.addEventListener("popstate", function() {
-  var cMod = document.getElementById("modContactPicker");
-  if (cMod && cMod.classList.contains("open")) {
-    closeContactModal(true);
-    return;
-  }
-  var pMod = document.getElementById("modPayUdhar");
-  if (pMod && pMod.classList.contains("open")) {
-    closePayModal(true);
-    return;
-  }
-});
 
 // INITIALIZE ON LOAD
 window.addEventListener("DOMContentLoaded", function() {
