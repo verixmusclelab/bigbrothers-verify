@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>5 Brother's Fitness Club — Monthly Collection & Accounts</title>
+<title>Collection &amp; Accounts</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
@@ -12,19 +12,27 @@
   --text:#ffffff;--muted:#9e9e9e;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,sans-serif}
-body{background:var(--bg);color:var(--text);padding:14px 12px 60px;max-width:700px;margin:0 auto;line-height:1.4}
+body{background:var(--bg);color:var(--text);padding:14px 12px 70px;max-width:720px;margin:0 auto;line-height:1.4}
 header{
   text-align:center;padding:16px 12px;margin-bottom:14px;
   background:linear-gradient(145deg,#231c00,#0e0e0e);border:2px solid var(--gold);
-  border-radius:16px;box-shadow:0 4px 18px rgba(0,0,0,0.8);
+  border-radius:16px;
 }
 header h1{color:var(--gold);font-size:20px;font-weight:900;letter-spacing:.3px}
 header p{color:var(--muted);font-size:12px;margin-top:4px}
-.nav-back{display:inline-block;margin-top:10px;color:#ffcc00;text-decoration:none;font-size:12px;font-weight:800;border:1px solid #ffcc00;padding:4px 12px;border-radius:20px}
+.top-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn-top{
+  background:#1f1f1f;border:1.5px solid var(--gold);color:var(--gold);
+  padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;
+}
+.btn-new-adm-tab{
+  background:#231c00;border:1.5px solid var(--cyan);color:var(--cyan);
+  padding:6px 12px;border-radius:10px;font-size:12px;font-weight:900;cursor:pointer;
+}
+.btn-new-adm-tab.active{background:var(--cyan);color:#000}
 
-/* FILTER SECTION */
 .panel{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
-.panel-title{color:var(--gold);font-size:14px;font-weight:800;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.panel-title{color:var(--gold);font-size:14px;font-weight:800;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
 .row-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .quick-btn{
   background:#1f1f1f;border:1px solid #444;color:#ddd;padding:6px 10px;
@@ -35,19 +43,20 @@ header p{color:var(--muted);font-size:12px;margin-top:4px}
 .fc{width:100%;background:#0a0a0a;border:1px solid #444;color:#fff;border-radius:8px;padding:8px;font-size:12.5px}
 .btn-filter{background:var(--gold);color:#000;border:0;border-radius:8px;padding:8px 14px;font-weight:900;font-size:12.5px;cursor:pointer}
 
-/* SUMMARY STATS TILES */
 .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .stat-box{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:12px;text-align:center}
 .stat-box.full{grid-column:1/-1;border-color:var(--gold);background:linear-gradient(145deg,#261e00,#121212)}
-.stat-val{font-size:24px;font-weight:900;margin:4px 0}
-.stat-lbl{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase}
-.c-gold{color:var(--gold)}.c-green{color:var(--green)}.c-cyan{color:var(--cyan)}.c-purple{color:var(--purple)}
+.stat-val{font-size:23px;font-weight:900;margin:4px 0}
+.stat-lbl{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.c-gold{color:var(--gold)}.c-green{color:var(--green)}.c-cyan{color:var(--cyan)}.c-purple{color:var(--purple)}.c-red{color:var(--red)}
 
 .split-stats{display:flex;justify-content:space-around;background:#0d0d0d;padding:8px;border-radius:8px;margin-top:6px;font-size:11.5px}
-.split-item{color:#ccc}
-.split-item b{color:#fff}
+.split-item{color:#ccc}.split-item b{color:#fff}
 
-/* ACTION BUTTONS: EXPORT */
+.sup-split-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sup-box-paid{background:#0b1f12;border:1.5px solid var(--green);border-radius:12px;padding:12px;text-align:center}
+.sup-box-due{background:#240b0b;border:1.5px solid var(--red);border-radius:12px;padding:12px;text-align:center}
+
 .export-bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
 .btn-exp{
   border:0;border-radius:8px;padding:10px;font-size:12px;font-weight:800;
@@ -57,17 +66,20 @@ header p{color:var(--muted);font-size:12px;margin-top:4px}
 .btn-pdf{background:#c53030;color:#fff}
 .btn-entry{background:#2b6cb0;color:#fff}
 
-/* TRANSACTIONS TABLE */
 .table-wrap{overflow-x:auto;margin-top:8px}
 table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
-th,td{padding:9px 8px;border-bottom:1px solid #222}
+th,td{padding:8px 6px;border-bottom:1px solid #222;vertical-align:middle}
 th{color:var(--gold);font-weight:800;background:#181818}
 .tag{display:inline-block;padding:2px 6px;border-radius:4px;font-size:10.5px;font-weight:800}
 .tag-adm{background:rgba(255,204,0,0.18);color:var(--gold);border:1px solid rgba(255,204,0,0.3)}
 .tag-fees{background:rgba(0,255,102,0.15);color:var(--green);border:1px solid rgba(0,255,102,0.3)}
 .tag-sup{background:rgba(192,132,252,0.18);color:var(--purple);border:1px solid rgba(192,132,252,0.3)}
 
-/* MODAL FOR MANUAL / OLD ENTRIES */
+.btn-edit-row{
+  background:#ffcc00;color:#000;border:0;border-radius:5px;padding:4px 8px;
+  font-size:11px;font-weight:800;cursor:pointer;
+}
+
 .modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;padding:14px}
 .modal-ov.open{display:flex}
 .modal-box{background:#141414;border:2px solid var(--gold);border-radius:14px;width:100%;max-width:440px;padding:16px}
@@ -80,35 +92,64 @@ th{color:var(--gold);font-weight:800;background:#181818}
 
 @media print {
   body{background:#fff;color:#000;padding:0}
-  header,.export-bar,.row-quick,.date-inputs,.nav-back,.btn-filter{display:none}
-  .stat-box{border:1px solid #000;color:#000;background:none}
+  header,.export-bar,.row-quick,.date-inputs,.btn-top,.btn-filter,.btn-edit-row,.btn-new-adm-tab{display:none}
+  .stat-box,.sup-box-paid,.sup-box-due{border:1px solid #000;color:#000;background:none}
   .stat-val{color:#000}
   th{background:#eee;color:#000}
   td,th{border-bottom:1px solid #ddd}
-  .tag{border:1px solid #000;color:#000;background:none}
 }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>👑 5 BROTHER'S FITNESS CLUB</h1>
-  <p>Income &amp; Monthly Collection Register · उमराव खेड़ा, उन्नाव</p>
-  <button type="button" onclick="goBackOneStep()" class="nav-back" style="background:transparent;cursor:pointer;">⬅ पीछे जाएं (Back)</button>
+  <h1 id="hdrTitle">COLLECTION &amp; ACCOUNTS</h1>
+  <p id="hdrSub">Fees · Admission · Supplement Collection</p>
+  <div class="top-actions">
+    <button type="button" class="btn-top" onclick="goBackStep()">⬅ पीछे जाएं</button>
+    <button type="button" class="btn-new-adm-tab" id="btnNewAdmissionView" onclick="toggleNewAdmissionView()">🆕 New Admission Collection</button>
+  </div>
 </header>
 
-<!-- QUICK DATE & CUSTOM RANGE FILTER -->
+<!-- DEDICATED NEW ADMISSION COLLECTION SECTION -->
+<div class="panel" id="newAdmissionPanel" style="display:none;border-color:var(--cyan);">
+  <div class="panel-title">
+    <span style="color:var(--cyan);">🆕 New Admission Collection</span>
+    <span id="newAdmMonthBadge" style="font-size:11px;color:var(--muted);"></span>
+  </div>
+  <div class="stat-box" style="border-color:var(--cyan);margin-bottom:10px;">
+    <div class="stat-lbl">New Admission Collection Total</div>
+    <div class="stat-val c-cyan" id="txtNewAdmOnlyTotal">₹0</div>
+    <span style="font-size:11px;color:#aaa;" id="txtNewAdmOnlyCount">0 सदस्य</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Joining Date</th>
+          <th>Member Name</th>
+          <th>Mode</th>
+          <th style="text-align:right">Amount (₹)</th>
+          <th style="text-align:right">Edit</th>
+        </tr>
+      </thead>
+      <tbody id="newAdmTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- DATE RANGE FILTER -->
 <div class="panel">
   <div class="panel-title">
-    <span>📅 Date Range &amp; Filter</span>
+    <span>📅 Date Range Filter</span>
     <span id="rangeLabel" style="font-size:11px;color:var(--muted)">Current Month</span>
   </div>
 
   <div class="row-quick">
-    <button type="button" class="quick-btn active" onclick="applyPreset('this_month')">This Month (1 to End)</button>
-    <button type="button" class="quick-btn" onclick="applyPreset('last_month')">Last Month</button>
-    <button type="button" class="quick-btn" onclick="applyPreset('3_months')">Last 3 Months</button>
-    <button type="button" class="quick-btn" onclick="applyPreset('all')">Full History</button>
+    <button type="button" class="quick-btn active" id="btnThisMonth" onclick="applyPreset('this_month', this)">This Month (1 से अंत तक)</button>
+    <button type="button" class="quick-btn" id="btnLastMonth" onclick="applyPreset('last_month', this)">Last Month</button>
+    <button type="button" class="quick-btn" id="btn3Months" onclick="applyPreset('3_months', this)">Last 3 Months</button>
+    <button type="button" class="quick-btn" id="btnFullHistory" onclick="applyPreset('all', this)">Full History</button>
   </div>
 
   <div class="date-inputs">
@@ -120,46 +161,50 @@ th{color:var(--gold);font-weight:800;background:#181818}
 
 <!-- TOTAL INCOME DASHBOARD -->
 <div class="stats-grid">
-  <!-- TOTAL -->
   <div class="stat-box full">
-    <div class="stat-lbl">कुल कलेक्शन (Total Income)</div>
+    <div class="stat-lbl">कुल कलेक्शन (Fees + Admission + Supplement मिला हुआ)</div>
     <div class="stat-val c-gold" id="txtTotal">₹0</div>
     <div class="split-stats">
       <div class="split-item">💵 Cash: <b id="txtCash">₹0</b></div>
-      <div class="split-item">📲 UPI/Online: <b id="txtOnline">₹0</b></div>
+      <div class="split-item">📲 Online/UPI: <b id="txtOnline">₹0</b></div>
     </div>
   </div>
 
-  <!-- ADMISSION -->
   <div class="stat-box">
-    <div class="stat-lbl">📝 नया एडमिशन</div>
+    <div class="stat-lbl">📝 Admission Collection</div>
     <div class="stat-val c-gold" id="txtAdm">₹0</div>
     <span style="font-size:11px;color:#aaa" id="cntAdm">0 दाखिले</span>
   </div>
 
-  <!-- FEES -->
   <div class="stat-box">
-    <div class="stat-lbl">💳 मासिक फीस (Monthly)</div>
+    <div class="stat-lbl">💳 Fees Collection</div>
     <div class="stat-val c-green" id="txtFees">₹0</div>
     <span style="font-size:11px;color:#aaa" id="cntFees">0 पेमेंट्स</span>
   </div>
+</div>
 
-  <!-- SUPPLEMENT STORE -->
-  <div class="stat-box full">
-    <div class="stat-lbl">💊 सप्लीमेंट सेल (Supplements)</div>
-    <div class="stat-val c-purple" id="txtSup">₹0</div>
-    <span style="font-size:11px;color:#aaa" id="cntSup">0 सेल्स</span>
+<!-- SUPPLEMENT: MILA HUA VS BAAKI -->
+<div class="sup-split-grid">
+  <div class="sup-box-paid">
+    <div class="stat-lbl" style="color:var(--green);">💊 Supplement मिला हुआ (Paid)</div>
+    <div class="stat-val c-green" id="txtSupPaid">₹0</div>
+    <span style="font-size:11px;color:#aaa;" id="cntSupPaid">0 पेमेंट्स</span>
+  </div>
+  <div class="sup-box-due">
+    <div class="stat-lbl" style="color:var(--red);">🧴 Supplement बकाया (Udhar)</div>
+    <div class="stat-val c-red" id="txtSupDue">₹0</div>
+    <span style="font-size:11px;color:#aaa;" id="cntSupDue">0 बकाया</span>
   </div>
 </div>
 
-<!-- ACTION BAR: EXCEL, PDF, MANUAL OLD ENTRY -->
+<!-- EXPORT & ENTRY BAR -->
 <div class="export-bar">
   <button type="button" class="btn-exp btn-excel" onclick="exportToExcel()">📊 Excel (.xlsx)</button>
   <button type="button" class="btn-exp btn-pdf" onclick="window.print()">📄 PDF Print</button>
-  <button type="button" class="btn-exp btn-entry" onclick="openEntryModal()">➕ पुरानी/नई एंट्री जोड़ें</button>
+  <button type="button" class="btn-exp btn-entry" onclick="openEntryModal()">➕ एंट्री जोड़ें</button>
 </div>
 
-<!-- DETAILED TRANSACTIONS LIST -->
+<!-- TRANSACTIONS TABLE -->
 <div class="panel">
   <div class="panel-title">
     <span>📋 लेन-देन का विवरण (Transactions)</span>
@@ -172,64 +217,111 @@ th{color:var(--gold);font-weight:800;background:#181818}
         <tr>
           <th>तारीख</th>
           <th>कैटेगरी</th>
-          <th>सदस्य / विवरण</th>
+          <th>नाम / विवरण</th>
           <th>माध्यम</th>
           <th style="text-align:right">रकम (₹)</th>
+          <th style="text-align:right">Edit</th>
         </tr>
       </thead>
       <tbody id="tblBody">
-        <tr><td colspan="5" style="text-align:center;color:#666">कोई रिकॉर्ड नहीं मिला</td></tr>
+        <tr><td colspan="6" style="text-align:center;color:#666">कोई रिकॉर्ड नहीं मिला</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
-<!-- MANUAL ENTRY MODAL FOR OLD / CASH FEES -->
+<!-- ADD ENTRY MODAL -->
 <div class="modal-ov" id="modEntry">
   <div class="modal-box">
     <div class="modal-top">
-      <h3>➕ कलेक्शन एंट्री जोड़ें (पुराना या नया रिकॉर्ड)</h3>
+      <h3>➕ कलेक्शन एंट्री जोड़ें</h3>
       <button type="button" class="x-btn" onclick="closeEntryModal()">&times;</button>
     </div>
     <form onsubmit="saveManualEntry(event)">
       <div class="fg">
-        <label>तारीख (Payment Date) *</label>
+        <label>तारीख *</label>
         <input type="date" class="fc" id="meDate" required>
       </div>
       <div class="fg">
-        <label>कैटेगरी (Category) *</label>
+        <label>कैटेगरी *</label>
         <select class="fc" id="meType" required>
-          <option value="fees">मासिक फीस (Monthly Fees)</option>
-          <option value="admission">नया एडमिशन (Admission)</option>
-          <option value="supplement">सप्लीमेंट सेल (Supplement Store)</option>
+          <option value="fees">Fees Collection</option>
+          <option value="admission">Admission Collection</option>
+          <option value="supplement">Supplement मिला हुआ (Paid)</option>
         </select>
       </div>
       <div class="fg">
-        <label>सदस्य का नाम / विवरण *</label>
-        <input type="text" class="fc" id="meName" required placeholder="जैसे: अमित कुमार / Whey Protein">
+        <label>नाम / विवरण *</label>
+        <input type="text" class="fc" id="meName" required placeholder="नाम या विवरण">
       </div>
       <div class="fg">
-        <label>रकम (Amount ₹) *</label>
-        <input type="number" class="fc" id="meAmt" min="1" required placeholder="500">
+        <label>रकम (₹) *</label>
+        <input type="number" class="fc" id="meAmt" min="1" required placeholder="जैसे: 300 या 500">
       </div>
       <div class="fg">
-        <label>माध्यम (Mode)</label>
+        <label>माध्यम</label>
         <select class="fc" id="meMode">
-          <option value="Cash">Cash (नकद)</option>
+          <option value="Cash">Cash</option>
           <option value="Online">Online / UPI</option>
         </select>
       </div>
-      <button type="submit" class="btn-save">कलेक्शन सेव करें</button>
+      <button type="submit" class="btn-save">सेव करें</button>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT AMOUNT MODAL -->
+<div class="modal-ov" id="modEditAmt">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h3>✏️ रकम एडिट करें</h3>
+      <button type="button" class="x-btn" onclick="closeEditModal()">&times;</button>
+    </div>
+    <form onsubmit="saveEditedAmount(event)">
+      <div class="fg">
+        <label>नाम / विवरण</label>
+        <input type="text" class="fc" id="edName" readonly>
+      </div>
+      <div class="fg">
+        <label>नई सही रकम (₹) *</label>
+        <input type="number" class="fc" id="edAmt" min="0" required>
+      </div>
+      <div class="fg">
+        <label>माध्यम</label>
+        <select class="fc" id="edMode">
+          <option value="Cash">Cash</option>
+          <option value="Online">Online / UPI</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-save">अपडेट करें</button>
     </form>
   </div>
 </div>
 
 <script>
 var currentFilteredData = [];
+var editingItemRef = null;
+var newAdmOpen = false;
 
-// Initialize dates: Default to 1st of current month to today
+function toLocalISO(d) {
+  var yr = d.getFullYear();
+  var mo = String(d.getMonth() + 1).padStart(2, "0");
+  var da = String(d.getDate()).padStart(2, "0");
+  return yr + "-" + mo + "-" + da;
+}
 
-function goBackOneStep() {
+// Always go 1 step back in history or close modal/frame; never force home unless no history
+function goBackStep() {
+  var eMod = document.getElementById("modEditAmt");
+  if (eMod && eMod.classList.contains("open")) {
+    closeEditModal();
+    return;
+  }
+  var mMod = document.getElementById("modEntry");
+  if (mMod && mMod.classList.contains("open")) {
+    closeEntryModal();
+    return;
+  }
   if (window.parent && window.parent !== window && typeof window.parent.closeRichPortal === "function") {
     window.parent.closeRichPortal();
     return;
@@ -241,127 +333,191 @@ function goBackOneStep() {
   }
 }
 
+// Monthly reset check for Fees & Admission while keeping Supplement Udhar persistent
+function checkMonthlyResetState() {
+  var now = new Date();
+  var currentYM = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  var lastYM = localStorage.getItem("5BFC_LAST_COLLECTION_YM");
+  if (lastYM && lastYM !== currentYM) {
+    // New month started: clear monthly collection logs for fees/admission/paid supplement
+    // while keeping 5BFC_SUPPLEMENT_BILLS (Udhar) intact!
+    localStorage.setItem("5BFC_COLLECTIONS", "[]");
+    localStorage.setItem("5bfc_payments", "[]");
+  }
+  localStorage.setItem("5BFC_LAST_COLLECTION_YM", currentYM);
+}
 
 function initDefaults() {
-  applyPreset('this_month');
+  checkMonthlyResetState();
+  var btn = document.getElementById("btnThisMonth");
+  applyPreset("this_month", btn);
 }
 
-function toLocalISO(d) {
-  var yr = d.getFullYear();
-  var mo = String(d.getMonth() + 1).padStart(2, "0");
-  var da = String(d.getDate()).padStart(2, "0");
-  return yr + "-" + mo + "-" + da;
-}
-
-function applyPreset(preset) {
+function applyPreset(preset, btnEl) {
   var now = new Date();
   var start = new Date(now.getFullYear(), now.getMonth(), 1);
   var end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-  if (preset === 'last_month') {
+  if (preset === "last_month") {
     start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     end = new Date(now.getFullYear(), now.getMonth(), 0);
-  } else if (preset === '3_months') {
+  } else if (preset === "3_months") {
     start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
     end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  } else if (preset === 'all') {
+  } else if (preset === "all") {
     start = new Date(2020, 0, 1);
     end = new Date(now.getFullYear() + 1, 11, 31);
   }
 
-  document.getElementById('startDate').value = toLocalISO(start);
-  document.getElementById('endDate').value = toLocalISO(end);
+  document.getElementById("startDate").value = toLocalISO(start);
+  document.getElementById("endDate").value = toLocalISO(end);
 
-  // Update button active states
-  var btns = document.querySelectorAll('.quick-btn');
-  btns.forEach(function(b){ b.classList.remove('active'); });
-  if (event && event.target && event.target.classList.contains('quick-btn')) {
-    event.target.classList.add('active');
-  }
+  document.querySelectorAll(".quick-btn").forEach(function(b){ b.classList.remove("active"); });
+  if (btnEl) btnEl.classList.add("active");
 
   loadAndRender();
 }
 
 function applyCustomRange() {
-  document.querySelectorAll('.quick-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.querySelectorAll(".quick-btn").forEach(function(b){ b.classList.remove("active"); });
   loadAndRender();
 }
 
-// GATHER DATA FROM ALL SOURCES:
-// 1. localStorage "BFC_COLLECTION" / "5BFC_COLLECTIONS" (Logged admissions/fees)
-// 2. localStorage "5BFC_MEMBERS" (Pre-existing members with joinDate or lastPaidDate)
-// 3. localStorage "5BFC_STORE_ORDERS" (Supplement payments)
+function getSupplementUdharSummary() {
+  var dueTotal = 0;
+  var dueCount = 0;
+  var keys = ["5BFC_SUPPLEMENT_BILLS", "BFC_SUPPLEMENT_BILLS", "supplement_bills", "5BFC_SUPPLEMENT_UDHAR"];
+  var seenIds = {};
+
+  keys.forEach(function(k) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(arr)) {
+        arr.forEach(function(item) {
+          var idKey = String(item.id || (item.customerName || item.name || "") + "_" + (item.total || ""));
+          if (seenIds[idKey]) return;
+          seenIds[idKey] = true;
+
+          var dAmt = Number(item.dueAmount != null ? item.dueAmount : (item.due != null ? item.due : Math.max(0, Number(item.total || 0) - Number(item.paidAmount || item.paid || 0))));
+          if (dAmt > 0) {
+            dueTotal += dAmt;
+            dueCount++;
+          }
+        });
+      }
+    } catch(e) {}
+  });
+
+  return { dueTotal: dueTotal, dueCount: dueCount };
+}
+
 function gatherAllTransactions() {
   var list = [];
+  var now = new Date();
+  var currentMonthPrefix = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
 
-  // 1. Direct Collection Logs
+  // 1. Direct Collection Logs (5BFC_COLLECTIONS / BFC_COLLECTIONS)
   try {
     var rawLogs = JSON.parse(localStorage.getItem("5BFC_COLLECTIONS") || localStorage.getItem("BFC_COLLECTIONS") || "[]");
-    rawLogs.forEach(function(item) {
-      list.push({
-        date: item.date || item.timestamp ? new Date(item.date || item.timestamp).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-        type: item.type || "fees",
-        name: item.name || item.memberName || "सदस्य",
-        amount: Number(item.amount || item.amt || 0),
-        mode: item.mode || "Cash"
-      });
-    });
-  } catch(e) {}
-
-  // 2. Scan Pre-existing Members (Jo log pehle se admission le chuke hain ya jinki fees paid hai)
-  try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
-    members.forEach(function(m) {
-      // Admission entry from joinDate
-      if (m.joinDate) {
-        var feeAmt = Number(m.totalFee || m.planAmount || m.fee || 500);
-        // Only if fees was Paid or status Paid during admission
-        if (m.fees === "Paid" || m.status === "Paid" || m.status === "Full Paid") {
-          list.push({
-            date: m.joinDate,
-            type: "admission",
-            name: m.name + " (एडमिशन फीस)",
-            amount: feeAmt,
-            mode: m.mode || "Cash"
-          });
-        }
-      }
-
-      // If lastPaidDate exists and differs from joinDate
-      if (m.lastPaidDate && m.lastPaidDate !== m.joinDate) {
+    rawLogs.forEach(function(item, idx) {
+      var d = item.date || (item.timestamp ? toLocalISO(new Date(item.timestamp)) : "");
+      if (d && Number(item.amount || item.amt || 0) > 0) {
         list.push({
-          date: m.lastPaidDate,
-          type: "fees",
-          name: m.name + " (मासिक फीस रिन्यूअल)",
-          amount: Number(m.totalFee || m.fee || 500),
-          mode: m.payMode || "Cash"
+          uid: item.id || ("log_" + idx),
+          source: "logs",
+          rawObj: item,
+          date: d,
+          type: item.type || "fees",
+          name: item.name || item.memberName || "सदस्य",
+          amount: Number(item.amount || item.amt || 0),
+          mode: item.mode || "Cash"
         });
       }
     });
   } catch(e) {}
 
-  // 3. Scan Supplement store orders / udhar payments
+  // 2. Scan Paid Members (sync already paid members into collection)
   try {
-    var orders = JSON.parse(localStorage.getItem("5BFC_STORE_ORDERS") || "[]");
-    orders.forEach(function(o) {
-      if (o.status === "Approved" || o.status === "Delivered" || o.paymentStatus === "Paid") {
+    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || localStorage.getItem("bbf_master_records_v4") || "[]");
+    members.forEach(function(m, idx) {
+      var isPaid = (m.fees === "Paid" || m.status === "Paid" || m.status === "Full Paid" || m.manualStatus === "Paid");
+      if (!isPaid) return;
+
+      var feeAmt = Number(m.paidAmount != null ? m.paidAmount : (m.paidFee != null ? m.paidFee : (m.totalFee || m.planAmount || m.fee || 500)));
+      var pDate = m.lastPaidDate || m.lastPaid || m.joinDate || "";
+
+      if (pDate && pDate.startsWith(currentMonthPrefix) && feeAmt > 0) {
+        var isNewAdm = (m.joinDate && m.joinDate.startsWith(currentMonthPrefix) && (!m.lastPaidDate || m.lastPaidDate === m.joinDate));
         list.push({
-          date: o.date ? new Date(o.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-          type: "supplement",
-          name: (o.customerName || "Customer") + " — " + (o.productName || "Supplement"),
-          amount: Number(o.total || o.amount || 0),
-          mode: o.mode || "Online"
+          uid: "mem_" + (m.id || idx),
+          source: "member",
+          memberId: m.id,
+          memberName: m.name,
+          memberPhone: m.phone,
+          rawObj: m,
+          date: pDate,
+          type: isNewAdm ? "admission" : "fees",
+          name: m.name + (isNewAdm ? " (New Admission)" : " (Fees Paid)"),
+          amount: feeAmt,
+          mode: m.payMode || m.mode || "Cash"
         });
       }
     });
   } catch(e) {}
 
-  // Deduplicate entries by unique signature (type + name + date + amount)
+  // 3. Scan Paid Supplement Bills & Payments
+  var supKeys = ["5BFC_SUPPLEMENT_BILLS", "BFC_SUPPLEMENT_BILLS", "supplement_bills"];
+  supKeys.forEach(function(k) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(arr)) {
+        arr.forEach(function(item, idx) {
+          var paidAmt = Number(item.paidAmount || item.paid || 0);
+          var d = item.billDate || item.date || "";
+          if (paidAmt > 0 && d && d.startsWith(currentMonthPrefix)) {
+            list.push({
+              uid: "supbill_" + (item.id || idx),
+              source: "supbill",
+              billId: item.id,
+              rawObj: item,
+              date: d,
+              type: "supplement",
+              name: (item.customerName || item.name || "ग्राहक") + " — " + (item.productName || item.itemsDesc || "Supplement"),
+              amount: paidAmt,
+              mode: item.mode || item.paymentMode || "Cash"
+            });
+          }
+          if (Array.isArray(item.payments)) {
+            item.payments.forEach(function(py, pIdx) {
+              var pyAmt = Number(py.amount || py.amt || 0);
+              var pyDate = py.date || py.paidDate || "";
+              if (pyAmt > 0 && pyDate && pyDate.startsWith(currentMonthPrefix)) {
+                list.push({
+                  uid: "suppay_" + (item.id || idx) + "_" + pIdx,
+                  source: "suppay",
+                  billId: item.id,
+                  paymentIndex: pIdx,
+                  rawObj: item,
+                  date: pyDate,
+                  type: "supplement",
+                  name: (item.customerName || item.name || "ग्राहक") + " — Supplement जमा",
+                  amount: pyAmt,
+                  mode: py.mode || "Cash"
+                });
+              }
+            });
+          }
+        });
+      }
+    } catch(e) {}
+  });
+
+  // Deduplicate entries by unique signature
   var seen = {};
   var uniqueList = [];
   list.forEach(function(item) {
-    if (item.amount > 0) {
-      var sig = item.date + "_" + item.type + "_" + item.name + "_" + item.amount;
+    if (item.amount > 0 && item.date) {
+      var sig = item.date + "_" + item.type + "_" + item.name.trim().toLowerCase() + "_" + item.amount;
       if (!seen[sig]) {
         seen[sig] = true;
         uniqueList.push(item);
@@ -369,17 +525,16 @@ function gatherAllTransactions() {
     }
   });
 
-  // Sort newest first
   uniqueList.sort(function(a, b) {
-    return new Date(b.date) - new Date(a.date);
+    return b.date.localeCompare(a.date);
   });
 
   return uniqueList;
 }
 
 function loadAndRender() {
-  var sDate = document.getElementById('startDate').value;
-  var eDate = document.getElementById('endDate').value;
+  var sDate = document.getElementById("startDate").value;
+  var eDate = document.getElementById("endDate").value;
 
   var all = gatherAllTransactions();
   currentFilteredData = all.filter(function(item) {
@@ -387,90 +542,236 @@ function loadAndRender() {
     return item.date >= sDate && item.date <= eDate;
   });
 
-  var total = 0;
-  var cash = 0;
-  var online = 0;
+  var total = 0, cash = 0, online = 0;
   var admTot = 0, admCnt = 0;
   var feesTot = 0, feesCnt = 0;
-  var supTot = 0, supCnt = 0;
+  var supPaidTot = 0, supPaidCnt = 0;
 
-  var tbody = document.getElementById('tblBody');
+  var tbody = document.getElementById("tblBody");
   tbody.innerHTML = "";
 
   if (currentFilteredData.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#666;padding:20px">इस तारीख रेंज में कोई कलेक्शन नहीं मिला।</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#666;padding:20px">इस तारीख रेंज में कोई कलेक्शन नहीं मिला।</td></tr>';
   } else {
-    currentFilteredData.forEach(function(row) {
+    currentFilteredData.forEach(function(row, idx) {
       total += row.amount;
-      if (row.mode === 'Online' || row.mode === 'UPI') online += row.amount;
+      if (row.mode === "Online" || row.mode === "UPI") online += row.amount;
       else cash += row.amount;
 
-      var tagClass = 'tag-fees';
-      var tagText = 'मासिक फीस';
-      if (row.type === 'admission') {
+      var tagClass = "tag-fees";
+      var tagText = "Fees";
+      if (row.type === "admission") {
         admTot += row.amount; admCnt++;
-        tagClass = 'tag-adm'; tagText = 'एडमिशन';
-      } else if (row.type === 'supplement') {
-        supTot += row.amount; supCnt++;
-        tagClass = 'tag-sup'; tagText = 'सप्लीमेंट';
+        tagClass = "tag-adm"; tagText = "Admission";
+      } else if (row.type === "supplement") {
+        supPaidTot += row.amount; supPaidCnt++;
+        tagClass = "tag-sup"; tagText = "Supplement मिला";
       } else {
         feesTot += row.amount; feesCnt++;
       }
 
-      var tr = document.createElement('tr');
+      var tr = document.createElement("tr");
       tr.innerHTML =
         '<td style="white-space:nowrap">' + row.date + '</td>' +
         '<td><span class="tag ' + tagClass + '">' + tagText + '</span></td>' +
         '<td>' + row.name + '</td>' +
-        '<td>' + (row.mode === 'Online' ? '📲 Online' : '💵 Cash') + '</td>' +
-        '<td style="text-align:right;font-weight:800;color:#ffcc00">₹' + row.amount.toLocaleString('en-IN') + '</td>';
+        '<td>' + (row.mode === "Online" ? "📲 Online" : "💵 Cash") + '</td>' +
+        '<td style="text-align:right;font-weight:800;color:#ffcc00">₹' + row.amount.toLocaleString("en-IN") + '</td>' +
+        '<td style="text-align:right"><button type="button" class="btn-edit-row" onclick="openEditRow(' + idx + ')">✏️ Edit</button></td>';
       tbody.appendChild(tr);
     });
   }
 
-  // Update UI Stats
-  document.getElementById('txtTotal').textContent = '₹' + total.toLocaleString('en-IN');
-  document.getElementById('txtCash').textContent = '₹' + cash.toLocaleString('en-IN');
-  document.getElementById('txtOnline').textContent = '₹' + online.toLocaleString('en-IN');
+  var supDueInfo = getSupplementUdharSummary();
 
-  document.getElementById('txtAdm').textContent = '₹' + admTot.toLocaleString('en-IN');
-  document.getElementById('cntAdm').textContent = admCnt + ' दाखिले';
+  document.getElementById("txtTotal").textContent = "₹" + total.toLocaleString("en-IN");
+  document.getElementById("txtCash").textContent = "₹" + cash.toLocaleString("en-IN");
+  document.getElementById("txtOnline").textContent = "₹" + online.toLocaleString("en-IN");
 
-  document.getElementById('txtFees').textContent = '₹' + feesTot.toLocaleString('en-IN');
-  document.getElementById('cntFees').textContent = feesCnt + ' पेमेंट्स';
+  document.getElementById("txtAdm").textContent = "₹" + admTot.toLocaleString("en-IN");
+  document.getElementById("cntAdm").textContent = admCnt + " दाखिले";
 
-  document.getElementById('txtSup').textContent = '₹' + supTot.toLocaleString('en-IN');
-  document.getElementById('cntSup').textContent = supCnt + ' सेल्स';
+  document.getElementById("txtFees").textContent = "₹" + feesTot.toLocaleString("en-IN");
+  document.getElementById("cntFees").textContent = feesCnt + " पेमेंट्स";
 
-  document.getElementById('transCount').textContent = currentFilteredData.length + ' रिकॉर्ड्स';
-  document.getElementById('rangeLabel').textContent = sDate + ' से ' + eDate;
+  document.getElementById("txtSupPaid").textContent = "₹" + supPaidTot.toLocaleString("en-IN");
+  document.getElementById("cntSupPaid").textContent = supPaidCnt + " मिला हुआ";
+
+  document.getElementById("txtSupDue").textContent = "₹" + supDueInfo.dueTotal.toLocaleString("en-IN");
+  document.getElementById("cntSupDue").textContent = supDueInfo.dueCount + " बकाया";
+
+  document.getElementById("transCount").textContent = currentFilteredData.length + " रिकॉर्ड्स";
+  document.getElementById("rangeLabel").textContent = sDate + " से " + eDate;
+
+  renderNewAdmissionSection();
+}
+
+function toggleNewAdmissionView() {
+  newAdmOpen = !newAdmOpen;
+  var panel = document.getElementById("newAdmissionPanel");
+  var btn = document.getElementById("btnNewAdmissionView");
+  if (panel) panel.style.display = newAdmOpen ? "block" : "none";
+  if (btn) btn.classList.toggle("active", newAdmOpen);
+  if (newAdmOpen) renderNewAdmissionSection();
+}
+
+function renderNewAdmissionSection() {
+  var now = new Date();
+  var monthStart = toLocalISO(new Date(now.getFullYear(), now.getMonth(), 1));
+  document.getElementById("newAdmMonthBadge").textContent = "Month Start: " + monthStart;
+
+  var members = [];
+  try {
+    members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || localStorage.getItem("bbf_master_records_v4") || "[]");
+  } catch(e) {}
+
+  var newAdmList = [];
+  members.forEach(function(m) {
+    if (!m || !m.joinDate) return;
+    // Joining date before current month start
+    if (m.joinDate < monthStart) {
+      var amt = Number(m.paidAmount != null ? m.paidAmount : (m.paidFee != null ? m.paidFee : (m.totalFee || m.planAmount || m.fee || 500)));
+      newAdmList.push({
+        memberId: m.id,
+        name: m.name || "सदस्य",
+        joinDate: m.joinDate,
+        mode: m.payMode || m.mode || "Cash",
+        amount: amt
+      });
+    }
+  });
+
+  var tot = 0;
+  var tbody = document.getElementById("newAdmTableBody");
+  tbody.innerHTML = "";
+
+  if (newAdmList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#666;padding:14px">इस महीने से पहले की जॉइनिंग वाले कोई सदस्य नहीं मिले।</td></tr>';
+  } else {
+    newAdmList.forEach(function(item) {
+      tot += item.amount;
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td style="white-space:nowrap">' + item.joinDate + '</td>' +
+        '<td>' + item.name + '</td>' +
+        '<td>' + item.mode + '</td>' +
+        '<td style="text-align:right;font-weight:800;color:var(--cyan)">₹' + item.amount.toLocaleString("en-IN") + '</td>' +
+        '<td style="text-align:right"><button type="button" class="btn-edit-row" onclick="openEditMemberFeeById('' + String(item.memberId) + '')">✏️ Edit</button></td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById("txtNewAdmOnlyTotal").textContent = "₹" + tot.toLocaleString("en-IN");
+  document.getElementById("txtNewAdmOnlyCount").textContent = newAdmList.length + " सदस्य";
+}
+
+function openEditRow(idx) {
+  var row = currentFilteredData[idx];
+  if (!row) return;
+  editingItemRef = row;
+  document.getElementById("edName").value = row.name;
+  document.getElementById("edAmt").value = row.amount;
+  document.getElementById("edMode").value = (row.mode === "Online" || row.mode === "UPI") ? "Online" : "Cash";
+  document.getElementById("modEditAmt").classList.add("open");
+}
+
+function openEditMemberFeeById(memId) {
+  var members = [];
+  try { members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]"); } catch(e) {}
+  var m = members.find(function(x){ return String(x.id) === String(memId); });
+  if (!m) return;
+  var curAmt = Number(m.paidAmount != null ? m.paidAmount : (m.paidFee != null ? m.paidFee : (m.totalFee || m.planAmount || m.fee || 500)));
+  editingItemRef = { source: "member", memberId: m.id, name: m.name, amount: curAmt, mode: m.payMode || "Cash" };
+  document.getElementById("edName").value = m.name;
+  document.getElementById("edAmt").value = curAmt;
+  document.getElementById("edMode").value = (m.payMode === "Online") ? "Online" : "Cash";
+  document.getElementById("modEditAmt").classList.add("open");
+}
+
+function closeEditModal() {
+  editingItemRef = null;
+  document.getElementById("modEditAmt").classList.remove("open");
+}
+
+function saveEditedAmount(e) {
+  e.preventDefault();
+  if (!editingItemRef) return;
+  var newAmt = Number(document.getElementById("edAmt").value || 0);
+  var newMode = document.getElementById("edMode").value;
+
+  if (editingItemRef.source === "member") {
+    try {
+      var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
+      members.forEach(function(m) {
+        if (String(m.id) === String(editingItemRef.memberId)) {
+          m.paidAmount = newAmt;
+          m.paidFee = newAmt;
+          m.totalFee = newAmt;
+          m.amount = newAmt;
+          m.fee = newAmt;
+          m.payMode = newMode;
+          m.mode = newMode;
+        }
+      });
+      localStorage.setItem("5BFC_MEMBERS", JSON.stringify(members));
+    } catch(err) {}
+  } else if (editingItemRef.source === "supbill") {
+    try {
+      var bills = JSON.parse(localStorage.getItem("5BFC_SUPPLEMENT_BILLS") || "[]");
+      bills.forEach(function(b) {
+        if (String(b.id) === String(editingItemRef.billId)) {
+          b.paidAmount = newAmt;
+          b.paid = newAmt;
+          b.dueAmount = Math.max(0, Number(b.total || 0) - newAmt);
+          b.due = b.dueAmount;
+          b.mode = newMode;
+        }
+      });
+      localStorage.setItem("5BFC_SUPPLEMENT_BILLS", JSON.stringify(bills));
+    } catch(err) {}
+  } else {
+    try {
+      var logs = JSON.parse(localStorage.getItem("5BFC_COLLECTIONS") || "[]");
+      logs.forEach(function(item) {
+        if (String(item.id) === String(editingItemRef.uid) || (item.name === editingItemRef.name && item.date === editingItemRef.date)) {
+          item.amount = newAmt;
+          item.amt = newAmt;
+          item.mode = newMode;
+        }
+      });
+      localStorage.setItem("5BFC_COLLECTIONS", JSON.stringify(logs));
+    } catch(err) {}
+  }
+
+  closeEditModal();
+  loadAndRender();
 }
 
 function openEntryModal() {
-  document.getElementById('meDate').value = new Date().toISOString().slice(0, 10);
-  document.getElementById('modEntry').classList.add('open');
+  document.getElementById("meDate").value = toLocalISO(new Date());
+  document.getElementById("modEntry").classList.add("open");
 }
 
 function closeEntryModal() {
-  document.getElementById('modEntry').classList.remove('open');
+  document.getElementById("modEntry").classList.remove("open");
 }
 
 function saveManualEntry(e) {
   e.preventDefault();
   var entry = {
-    date: document.getElementById('meDate').value,
-    type: document.getElementById('meType').value,
-    name: document.getElementById('meName').value.trim(),
-    amount: Number(document.getElementById('meAmt').value || 0),
-    mode: document.getElementById('meMode').value,
+    id: "COL-" + Date.now(),
+    date: document.getElementById("meDate").value,
+    type: document.getElementById("meType").value,
+    name: document.getElementById("meName").value.trim(),
+    amount: Number(document.getElementById("meAmt").value || 0),
+    mode: document.getElementById("meMode").value,
     timestamp: Date.now()
   };
 
-  var logs = JSON.parse(localStorage.getItem('5BFC_COLLECTIONS') || '[]');
+  var logs = JSON.parse(localStorage.getItem("5BFC_COLLECTIONS") || "[]");
   logs.unshift(entry);
-  localStorage.setItem('5BFC_COLLECTIONS', JSON.stringify(logs));
+  localStorage.setItem("5BFC_COLLECTIONS", JSON.stringify(logs));
 
-  alert('कलेक्शन रिकॉर्ड सफलतापूर्वक सेव हो गया!');
   closeEntryModal();
   e.target.reset();
   loadAndRender();
@@ -478,13 +779,13 @@ function saveManualEntry(e) {
 
 function exportToExcel() {
   if (!currentFilteredData || currentFilteredData.length === 0) {
-    alert('डाउनलोड करने के लिए कोई डेटा नहीं है!');
+    alert("डाउनलोड करने के लिए कोई डेटा नहीं है!");
     return;
   }
   var exportRows = currentFilteredData.map(function(r) {
     return {
       "तारीख (Date)": r.date,
-      "कैटेगरी (Category)": r.type === 'admission' ? 'Admission' : (r.type === 'supplement' ? 'Supplement' : 'Monthly Fees'),
+      "कैटेगरी (Category)": r.type,
       "विवरण (Name/Details)": r.name,
       "माध्यम (Payment Mode)": r.mode,
       "रकम (Amount ₹)": r.amount
@@ -494,12 +795,11 @@ function exportToExcel() {
   var ws = XLSX.utils.json_to_sheet(exportRows);
   var wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Collection_Report");
-  var fileName = "5BFC_Collection_" + document.getElementById('startDate').value + "_to_" + document.getElementById('endDate').value + ".xlsx";
+  var fileName = "Collection_" + document.getElementById("startDate").value + "_to_" + document.getElementById("endDate").value + ".xlsx";
   XLSX.writeFile(wb, fileName);
 }
 
-// Window load init
-window.addEventListener('DOMContentLoaded', initDefaults);
+window.addEventListener("DOMContentLoaded", initDefaults);
 </script>
 </body>
 </html>

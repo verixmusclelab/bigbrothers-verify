@@ -131,7 +131,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
   <h1>👑 5 BROTHER'S FITNESS CLUB</h1>
   <p>Supplement Store, Udhar &amp; Billing Counter · उमराव खेड़ा, उन्नाव</p>
   <div class="top-nav">
-    <button type="button" class="btn-nav" onclick="goBackOneStep()">⬅️ पीछे जाएं (Back)</button>
+    <button type="button" class="btn-nav" onclick="goBackStep()">⬅️ पीछे जाएं (Back)</button>
     <a href="collection.html" class="btn-nav" style="border-color:var(--green);color:var(--green);">📈 Total Collection</a>
   </div>
 </header>
@@ -335,7 +335,7 @@ function toLocalISO(d) {
   return yr + "-" + mo + "-" + da;
 }
 
-function goBackOneStep() {
+function goBackStep() {
   if (window.parent && window.parent !== window && typeof window.parent.closeRichPortal === "function") {
     window.parent.closeRichPortal();
     return;
@@ -714,7 +714,8 @@ function importContactsFile(input) {
         }
       });
     } else {
-      var lines = content.split(/?
+      var lines = content.split(/
+?
 /).filter(function(l){ return l.trim(); });
       lines.forEach(function(line, idx) {
         if (idx === 0 && /name|नाम/i.test(line) && /phone|mobile|tel|नंबर|फ़ोन/i.test(line)) return;
