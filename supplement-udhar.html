@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>5 Brother's Fitness Club — Supplement Udhar &amp; Billing</title>
 <script src="auth-gate.js" data-mode="ondemand"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root {
   --bg: #070913;
@@ -94,7 +93,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 .modal-ov.open { display: flex; }
 .modal-box {
   background: #121828; border: 2px solid var(--gold); border-radius: 16px;
-  width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto; padding: 16px;
+  width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; padding: 16px;
 }
 .modal-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b2b2b; padding-bottom: 8px; margin-bottom: 12px; }
 .modal-top h3 { color: var(--gold); font-size: 15px; }
@@ -106,13 +105,6 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 }
 .contact-item:active { background: #1a2542; }
 
-/* RECEIPT PAPER DESIGN */
-.receipt-paper {
-  background: #ffffff; color: #111111; border-radius: 12px; padding: 16px;
-  border: 2px solid #111111; font-size: 12px; line-height: 1.5;
-}
-.rcpt-hdr { text-align: center; border-bottom: 2px dashed #111; padding-bottom: 8px; margin-bottom: 10px; }
-.rcpt-hdr h2 { font-size: 17px; font-weight: 900; color: #000; margin: 0; }
 .rcpt-row { display: flex; justify-content: space-between; border-bottom: 1px dotted #bbb; padding: 4px 0; }
 .rcpt-row span { color: #444; font-weight: 600; }
 .rcpt-row b { color: #000; }
@@ -177,6 +169,20 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
     </div>
 
     <div id="prevUdharBanner" style="display:none;background:#261208;border:1.5px solid #ff9900;border-radius:10px;padding:10px;margin-bottom:10px;font-size:11.5px;color:#ffd280;line-height:1.45;"></div>
+    <div style="background:#161c2e;border:1px dashed #ff9900;border-radius:10px;padding:10px;margin-bottom:10px;">
+      <div style="font-size:11.5px;color:#ffcc00;font-weight:800;margin-bottom:6px;">📌 पिछला बकाया (Previous Udhar — यदि पहले से कुछ बाकी है):</div>
+      <div class="row-2" style="margin-bottom:0;">
+        <div class="fg" style="margin-bottom:0;">
+          <label>पिछली बकाया राशि (₹)</label>
+          <input type="number" class="fc" id="bPrevUdharAmt" min="0" value="0" placeholder="उदा. 1200" oninput="calcUdharBalance()" onchange="calcUdharBalance()">
+        </div>
+        <div class="fg" style="margin-bottom:0;">
+          <label>पिछला बकाया कब का था? (Date)</label>
+          <input type="date" class="fc" id="bPrevUdharDate" onchange="calcUdharBalance()">
+        </div>
+      </div>
+    </div>
+
     <div class="row-2">
       <div class="fg">
         <label>बिल की कुल रकम (₹) *</label>
@@ -190,7 +196,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 
     <div class="row-2">
       <div class="fg">
-        <label>उधार बाकी रकम (Balance ₹)</label>
+        <label>इस बिल की बकाया रकम (Due ₹)</label>
         <input type="text" class="fc" id="bDueAmt" readonly style="color:var(--red);font-weight:900;" value="₹0">
       </div>
       <div class="fg">
@@ -203,6 +209,8 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
       </div>
     </div>
 
+    <div id="cumUdharSummaryLine" style="font-size:11.5px;color:#ffcc00;font-weight:700;margin-bottom:8px;"></div>
+
     <div class="row-2">
       <div class="fg">
         <label>बिल की तारीख *</label>
@@ -214,7 +222,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
       </div>
     </div>
 
-    <button type="submit" class="btn-act btn-gold">💾 सप्लीमेंट बिल सेव करें व रसीद बनाएं</button>
+    <button type="submit" class="btn-act btn-gold">💾 सप्लीमेंट बिल सेव करें व रसीद डाउनलोड करें</button>
   </form>
 </div>
 
@@ -285,7 +293,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
         <label>भुगतान तारीख *</label>
         <input type="date" class="fc" id="puDate" required>
       </div>
-      <button type="submit" class="btn-act btn-green">✅ भुगतान सेव करें व रसीद बनाएं</button>
+      <button type="submit" class="btn-act btn-green">✅ भुगतान सेव करें व रसीद डाउनलोड करें</button>
     </form>
   </div>
 </div>
@@ -293,7 +301,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 <!-- OFFICIAL SUPPLEMENT UDHAR RECEIPT MODAL -->
 <div class="modal-ov" id="modSupplementReceipt">
   <div class="modal-box" style="max-width:480px;background:#141414;border:2px solid #ffcc00;">
-    <div class="modal-top" data-html2canvas-ignore="true">
+    <div class="modal-top">
       <h3>🧾 Supplement Udhar Receipt</h3>
       <button type="button" class="x-btn" onclick="closeReceiptModal()">&times;</button>
     </div>
@@ -345,7 +353,9 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
         <div class="rcpt-row"><span>Discount:</span><b id="rcptDiscount" style="color:#c2410c;">उधार पर लागू नहीं (MRP)</b></div>
         <div class="rcpt-row"><span>कुल देय:</span><b id="rcptNetPayable">₹0</b></div>
         <div class="rcpt-row"><span id="rcptAdvanceLabel">Advance जमा · Cash:</span><b id="rcptPaid" style="color:green;">₹0</b></div>
-        <div class="rcpt-row"><span>बकाया राशि:</span><b id="rcptDue" style="color:#dc2626;font-size:13px;">₹0</b></div>
+        <div class="rcpt-row"><span>पिछला बकाया (Previous Udhar):</span><b id="rcptPrevDueAmt" style="color:#c2410c;">₹0</b></div>
+        <div class="rcpt-row"><span>इस बिल की बकाया राशि:</span><b id="rcptDue" style="color:#dc2626;font-size:13px;">₹0</b></div>
+        <div class="rcpt-row" id="rcptTotalCumDueRow"><span>अब कुल बकाया (Total Due):</span><b id="rcptTotalCumDue" style="color:#b91c1c;font-size:14px;">₹0</b></div>
         <div class="rcpt-row" id="rcptPromiseRow"><span>बाकी देने की तारीख:</span><b id="rcptPromise">--</b></div>
 
         <div id="rcptNoteBox" style="margin-top:8px;padding:7px 9px;background:#fefce8;border:1px solid #eab308;border-radius:7px;font-size:10.5px;color:#111;">
@@ -353,7 +363,7 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
         </div>
 
         <div id="rcptPrevUdharBox" style="display:none;margin-top:8px;padding:8px;background:#fff7ed;border:1px dashed #c2410c;border-radius:7px;font-size:10.5px;color:#7c2d12;">
-          <div style="font-weight:900;color:#9a3412;margin-bottom:3px;">📌 पिछला बकाया (Date Wise):</div>
+          <div style="font-weight:900;color:#9a3412;margin-bottom:3px;">📌 पिछला बकाया विवरण (Previous Udhar - Date Wise):</div>
           <div id="rcptPrevUdharList"></div>
         </div>
 
@@ -372,28 +382,27 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 
         <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px;padding-top:8px;border-top:1px dashed #333;">
           <div style="text-align:left;">
-            <img src="https://i.ibb.co/mVtxCHkp/IMG-20261021-164158.jpg" alt="Signature" crossorigin="anonymous" style="height:40px;width:auto;max-width:130px;object-fit:contain;display:block;">
-            <div style="font-size:9.5px;color:#222;line-height:1.3;margin-top:2px;">
+            <div style="font-size:11px;font-weight:900;color:#000;font-style:italic;margin-bottom:2px;">Saurabh Singh Chandel</div>
+            <div style="font-size:9.5px;color:#222;line-height:1.3;">
               <strong style="display:block;font-size:11px;color:#000;">Saurabh Singh Chandel</strong>
               Owner<br>
               5 Brother's Fitness Club<br>
               📞 9140417259
             </div>
           </div>
-          <div style="text-align:center;">
-            <img src="https://i.ibb.co/mVtxCHkp/IMG-20261021-164158.jpg" alt="Stamp" crossorigin="anonymous" style="width:62px;height:62px;object-fit:cover;border-radius:50%;opacity:0.88;border:1.5px solid #b45309;">
+          <div style="text-align:center;border:1.5px solid #b45309;border-radius:50%;padding:6px 10px;font-size:8.5px;font-weight:900;color:#92400e;">
+            5 BFC<br>OFFICIAL<br>STAMP
           </div>
         </div>
       </div>
     </div>
 
-    <div id="rcptAutoStatus" data-html2canvas-ignore="true" style="font-size:11px;color:#00ff66;margin-top:8px;text-align:center;font-weight:700;"></div>
+    <div id="rcptAutoStatus" style="font-size:11.5px;color:#00ff66;margin-top:8px;text-align:center;font-weight:800;"></div>
 
-    <div class="rcpt-actions" data-html2canvas-ignore="true">
-      <button type="button" class="btn-act btn-cyan" style="margin-top:0;" onclick="downloadSupplementReceiptAuto()">📥 रसीद डाउनलोड करें</button>
-      <button type="button" class="btn-act btn-gold" style="margin-top:0;" onclick="window.print()">🖨️ Print / PDF</button>
+    <div class="rcpt-actions" style="grid-template-columns:1fr;">
+      <button type="button" class="btn-act btn-cyan" style="margin-top:0;" onclick="downloadReceiptNow()">📥 रसीद डाउनलोड करें</button>
     </div>
-    <div class="rcpt-actions" data-html2canvas-ignore="true" style="margin-top:8px;">
+    <div class="rcpt-actions" style="margin-top:8px;">
       <button type="button" class="btn-act btn-green" style="margin-top:0;" id="btnShareCustomerWa">📲 Customer को भेजें</button>
       <button type="button" class="btn-act btn-gold" style="margin-top:0;" id="btnShareSelfWa">📲 Self को भेजें</button>
     </div>
@@ -404,12 +413,20 @@ header p { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
 const STORAGE_BILLS_KEY = "5BFC_SUPPLEMENT_BILLS";
 const STORAGE_COLLECTIONS_KEY = "5BFC_COLLECTIONS";
 const STORAGE_PAYMENTS_KEY = "5bfc_payments";
+var lastRenderedReceiptObj = null;
 
 function toLocalISO(d) {
   var yr = d.getFullYear();
   var mo = String(d.getMonth() + 1).padStart(2, "0");
   var da = String(d.getDate()).padStart(2, "0");
   return yr + "-" + mo + "-" + da;
+}
+
+function formatDMYDisplay(dStr) {
+  if (!dStr || dStr === "--") return "--";
+  var parts = String(dStr).split("-");
+  if (parts.length === 3) return parts[2] + "/" + parts[1] + "/" + parts[0];
+  return dStr;
 }
 
 function goBackStep() {
@@ -474,16 +491,8 @@ function getBills() {
 function setBills(list) {
   localStorage.setItem(STORAGE_BILLS_KEY, JSON.stringify(list));
   localStorage.setItem("BFC_SUPPLEMENT_BILLS", JSON.stringify(list));
-  if (typeof db !== "undefined" && db.collection) {
-    try {
-      list.forEach(b => {
-        db.collection("supplement_bills").doc(String(b.id)).set(b, { merge: true }).catch(() => {});
-      });
-    } catch(e) {}
-  }
 }
 
-// SYNC PAYMENT INSTANTLY TO BOTH 5BFC_COLLECTIONS AND 5bfc_payments
 function syncPaymentToCollection(name, amount, mode, date, billId, labelSuffix) {
   if (Number(amount) <= 0) return;
   var cleanDate = date || toLocalISO(new Date());
@@ -502,9 +511,7 @@ function syncPaymentToCollection(name, amount, mode, date, billId, labelSuffix) 
       timestamp: Date.now()
     });
     localStorage.setItem(STORAGE_COLLECTIONS_KEY, JSON.stringify(cols));
-  } catch(e) {
-    console.error("Collection sync error:", e);
-  }
+  } catch(e) {}
 
   try {
     var pays = JSON.parse(localStorage.getItem(STORAGE_PAYMENTS_KEY) || "[]");
@@ -526,11 +533,29 @@ function calcUdharBalance() {
   var totEl = document.getElementById("bTotalAmt");
   var paidEl = document.getElementById("bPaidAmt");
   var dueEl = document.getElementById("bDueAmt");
+  var prevAmtEl = document.getElementById("bPrevUdharAmt");
+  var cumEl = document.getElementById("cumUdharSummaryLine");
   if (!totEl || !paidEl || !dueEl) return;
+
   var tot = Number(totEl.value || 0);
   var paid = Number(paidEl.value || 0);
   var due = Math.max(0, tot - paid);
   dueEl.value = "₹" + due.toLocaleString("en-IN");
+
+  var nm = document.getElementById("bCustName") ? document.getElementById("bCustName").value : "";
+  var ph = document.getElementById("bCustPhone") ? document.getElementById("bCustPhone").value : "";
+  var prevList = getPreviousUdharForCustomer(nm, ph);
+  var prevFromBills = prevList.reduce(function(s, x){ return s + Number(x.dueAmount != null ? x.dueAmount : (x.due || 0)); }, 0);
+  var manualPrev = prevAmtEl ? Number(prevAmtEl.value || 0) : 0;
+  var prevSum = Math.max(prevFromBills, manualPrev);
+  var totalNowDue = prevSum + due;
+
+  if (cumEl) {
+    cumEl.innerHTML =
+      "📌 <b>पिछला बकाया:</b> ₹" + prevSum.toLocaleString("en-IN") +
+      " | <b>अभी जमा:</b> ₹" + paid.toLocaleString("en-IN") +
+      " | <b>अब कुल बकाया:</b> <span style='color:#ff5555;'>₹" + totalNowDue.toLocaleString("en-IN") + "</span>";
+  }
 }
 
 function onPayModeChange() {
@@ -573,6 +598,7 @@ function checkPreviousUdharForCustomer() {
   if (!prevList.length) {
     banner.style.display = "none";
     banner.innerHTML = "";
+    calcUdharBalance();
     return;
   }
 
@@ -580,13 +606,20 @@ function checkPreviousUdharForCustomer() {
   var lines = prevList.map(function(b) {
     var dAmt = Number(b.dueAmount || b.due || 0);
     totalPrevDue += dAmt;
-    var dt = b.billDate || b.date || "--";
+    var dt = formatDMYDisplay(b.billDate || b.date || "--");
     var prod = b.productName || b.itemsDesc || "Supplement";
     return "• <b>" + dt + "</b> (" + prod + "): बाकी <b>₹" + dAmt.toLocaleString("en-IN") + "</b>";
   });
 
+  var pAmtInp = document.getElementById("bPrevUdharAmt");
+  var pDtInp = document.getElementById("bPrevUdharDate");
+  if (pAmtInp && Number(pAmtInp.value || 0) === 0) pAmtInp.value = totalPrevDue;
+  if (pDtInp && !pDtInp.value && prevList[0] && (prevList[0].billDate || prevList[0].date)) {
+    pDtInp.value = prevList[0].billDate || prevList[0].date;
+  }
   banner.style.display = "block";
   banner.innerHTML = "⚠️ <b>पिछला बकाया मौजूद है (कुल ₹" + totalPrevDue.toLocaleString("en-IN") + "):</b><br>" + lines.join("<br>");
+  calcUdharBalance();
 }
 
 function saveSupplementBill(e) {
@@ -633,7 +666,16 @@ function saveSupplementBill(e) {
     syncPaymentToCollection(custName, paid, mode, bDate, billId, due > 0 ? "सप्लीमेंट जमा" : "सप्लीमेंट बिल");
   }
 
+  var manualPrevAmt = Number((document.getElementById("bPrevUdharAmt") && document.getElementById("bPrevUdharAmt").value) || 0);
+  var manualPrevDate = (document.getElementById("bPrevUdharDate") && document.getElementById("bPrevUdharDate").value) || "";
   var prevList = getPreviousUdharForCustomer(custName, custPhone, billId);
+  if (manualPrevAmt > 0 && prevList.length === 0) {
+    prevList = [{
+      billDate: manualPrevDate || "--",
+      productName: "पिछला बकाया",
+      dueAmount: manualPrevAmt
+    }];
+  }
   e.target.reset();
   document.getElementById("bBillDate").value = toLocalISO(new Date());
   document.getElementById("bPaidAmt").value = "0";
@@ -643,21 +685,24 @@ function saveSupplementBill(e) {
   renderBillsList();
   openReceiptForBill(newBill, paid, prevList);
   setTimeout(function() {
-    try { downloadSupplementReceiptAuto(); } catch(err) {}
-  }, 400);
+    downloadReceiptNow();
+  }, 300);
 }
 
 function openReceiptForBill(bill, latestPaidAmt) {
   if (!bill) return;
   var due = Number(bill.dueAmount != null ? bill.dueAmount : (bill.due || 0));
   var totalPaid = Number(bill.paidAmount != null ? bill.paidAmount : (bill.paid || 0));
-  var showPaid = latestPaidAmt != null ? Number(latestPaidAmt) : totalPaid;
   var totalVal = Number(bill.total || (totalPaid + due) || 0);
   var prodVal = bill.productName || bill.itemsDesc || "Supplement";
   var custNameVal = bill.customerName || bill.name || "-";
   var custPhoneVal = bill.customerPhone || bill.phone || "-";
   var modeVal = bill.mode || "Cash";
   var dateVal = bill.billDate || bill.date || toLocalISO(new Date());
+
+  var prevList = arguments[2] || getPreviousUdharForCustomer(custNameVal, custPhoneVal, bill.id);
+  var prevSum = prevList.reduce(function(s, x){ return s + Number(x.dueAmount != null ? x.dueAmount : (x.due || 0)); }, 0);
+  var cumTotalDue = due + prevSum;
 
   document.getElementById("rcptBillId").textContent = bill.id || "--";
   document.getElementById("rcptDate").textContent = formatDMYDisplay(dateVal);
@@ -671,97 +716,182 @@ function openReceiptForBill(bill, latestPaidAmt) {
   document.getElementById("rcptNetPayable").textContent = "₹" + totalVal.toLocaleString("en-IN");
 
   var discEl = document.getElementById("rcptDiscount");
-  if (due > 0) {
-    discEl.textContent = "उधार पर लागू नहीं (MRP)";
-  } else {
-    discEl.textContent = "₹0";
-  }
+  discEl.textContent = due > 0 ? "उधार पर लागू नहीं (MRP)" : "₹0";
 
   document.getElementById("rcptAdvanceLabel").textContent = "Advance जमा · " + modeVal + ":";
   document.getElementById("rcptPaid").textContent = "₹" + totalPaid.toLocaleString("en-IN");
+  document.getElementById("rcptPrevDueAmt").textContent = "₹" + prevSum.toLocaleString("en-IN");
   document.getElementById("rcptDue").textContent = "₹" + due.toLocaleString("en-IN");
+  document.getElementById("rcptTotalCumDue").textContent = "₹" + cumTotalDue.toLocaleString("en-IN");
 
   var pRow = document.getElementById("rcptPromiseRow");
-  if (bill.promiseDate) {
-    pRow.style.display = "flex";
-    document.getElementById("rcptPromise").textContent = formatDMYDisplay(bill.promiseDate);
-  } else {
-    pRow.style.display = "flex";
-    document.getElementById("rcptPromise").textContent = due > 0 ? "निर्धारित करना बाकी" : "चुकता";
-  }
+  pRow.style.display = "flex";
+  document.getElementById("rcptPromise").textContent = bill.promiseDate ? formatDMYDisplay(bill.promiseDate) : (due > 0 ? "निर्धारित करना बाकी" : "चुकता");
 
-  var noteTxt = prodVal + " के ₹" + due.toLocaleString("en-IN") + " बाकी (Total ₹" + totalVal.toLocaleString("en-IN") + ")";
-  document.getElementById("rcptNoteText").textContent = noteTxt;
+  document.getElementById("rcptNoteText").textContent = prodVal + " के ₹" + due.toLocaleString("en-IN") + " बाकी (Total ₹" + totalVal.toLocaleString("en-IN") + ")";
 
-  var prevList = arguments[2] || getPreviousUdharForCustomer(custNameVal, custPhoneVal, bill.id);
   var prevBox = document.getElementById("rcptPrevUdharBox");
   var prevListEl = document.getElementById("rcptPrevUdharList");
   var prevSummaryText = "";
 
   if (prevBox && prevListEl) {
     if (prevList && prevList.length > 0) {
-      var prevSum = 0;
       var htmlLines = prevList.map(function(pb) {
         var pd = Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
-        prevSum += pd;
         var pDate = formatDMYDisplay(pb.billDate || pb.date || "--");
         var pItem = pb.productName || pb.itemsDesc || "Supplement";
         return "<div>📅 <b>" + pDate + "</b> · " + pItem + " — बाकी: <b>₹" + pd.toLocaleString("en-IN") + "</b></div>";
       });
-      htmlLines.push("<div style=\"margin-top:4px;border-top:1px dotted #c2410c;padding-top:3px;\"><b>कुल पिछला बकाया: ₹" + prevSum.toLocaleString("en-IN") + "</b></div>");
+      htmlLines.push("<div style="margin-top:4px;border-top:1px dotted #c2410c;padding-top:3px;"><b>कुल पिछला बकाया: ₹" + prevSum.toLocaleString("en-IN") + " | कुल बकाया (अभी सहित): ₹" + cumTotalDue.toLocaleString("en-IN") + "</b></div>");
       prevListEl.innerHTML = htmlLines.join("");
       prevBox.style.display = "block";
-      prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
+      prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
         return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
-      }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum;
+      }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
     } else {
       prevBox.style.display = "none";
       prevListEl.innerHTML = "";
     }
   }
 
+  lastRenderedReceiptObj = {
+    billId: bill.id,
+    date: formatDMYDisplay(dateVal),
+    custName: custNameVal,
+    custPhone: custPhoneVal,
+    product: prodVal,
+    total: totalVal,
+    paid: totalPaid,
+    due: due,
+    cumTotalDue: cumTotalDue,
+    mode: modeVal,
+    promiseDate: bill.promiseDate ? formatDMYDisplay(bill.promiseDate) : (due > 0 ? "निर्धारित करना बाकी" : "चुकता"),
+    prevSummaryText: prevSummaryText
+  };
+
   document.getElementById("btnShareCustomerWa").onclick = function() {
-    sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, bill.id, totalVal, totalPaid, prevSummaryText, "customer");
+    sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, bill.id, totalVal, totalPaid, cumTotalDue, prevSummaryText, "customer");
   };
   document.getElementById("btnShareSelfWa").onclick = function() {
-    sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, bill.id, totalVal, totalPaid, prevSummaryText, "self");
+    sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, bill.id, totalVal, totalPaid, cumTotalDue, prevSummaryText, "self");
   };
 
   pushModalHistory("supplementReceiptModal");
   document.getElementById("modSupplementReceipt").classList.add("open");
 }
 
-function formatDMYDisplay(dStr) {
-  if (!dStr || dStr === "--") return "--";
-  var parts = String(dStr).split("-");
-  if (parts.length === 3) {
-    return parts[2] + "/" + parts[1] + "/" + parts[0];
-  }
-  return dStr;
-}
-
-async function downloadSupplementReceiptAuto() {
-  var el = document.getElementById("printableSupplementReceipt");
+function downloadReceiptNow() {
+  var r = lastRenderedReceiptObj;
   var st = document.getElementById("rcptAutoStatus");
-  var billId = document.getElementById("rcptBillId").textContent || "Receipt";
-  if (!el) return;
-  if (typeof html2canvas === "undefined") {
-    if (st) st.textContent = "🖨️ Print विकल्प से सेव करें।";
-    window.print();
-    return;
-  }
-  if (st) st.textContent = "⏳ रसीद डाउनलोड हो रही है...";
+  if (!r) return;
+
   try {
-    var canvas = await html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-    var link = document.createElement("a");
-    link.download = "Supplement_Receipt_" + billId + ".png";
-    link.href = canvas.toDataURL("image/png");
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    if (st) st.textContent = "✅ रसीद ऑटोमेटिकली डाउनलोड हो गई!";
-  } catch(e) {
-    if (st) st.textContent = "⚠️ डाउनलोड में समस्या — Print बटन दबाएं।";
+    var canvas = document.createElement("canvas");
+    canvas.width = 680;
+    canvas.height = 920;
+    var ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+
+    ctx.fillStyle = "#ffcc00";
+    ctx.fillRect(220, 34, 240, 28);
+    ctx.fillStyle = "#000000";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SUPPLEMENT UDHAR RECEIPT", canvas.width / 2, 53);
+
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("5 Brother's Fitness Club", canvas.width / 2, 90);
+
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillStyle = "#333333";
+    ctx.fillText(""100% असली और असरदार रिजल्ट"", canvas.width / 2, 114);
+    ctx.font = "12px sans-serif";
+    ctx.fillText("उमराव खेड़ा, अकरमपुर, उन्नाव | Ph: 9140417259", canvas.width / 2, 136);
+
+    ctx.beginPath();
+    ctx.setLineDash([6, 4]);
+    ctx.moveTo(36, 152);
+    ctx.lineTo(canvas.width - 36, 152);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    var y = 180;
+    function drawPair(label, val, valColor) {
+      ctx.textAlign = "left";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillStyle = "#333333";
+      ctx.fillText(label, 42, y);
+
+      ctx.textAlign = "right";
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillStyle = valColor || "#000000";
+      ctx.fillText(String(val), canvas.width - 42, y);
+      y += 28;
+    }
+
+    drawPair("रसीद नं.:", r.billId, "#b45309");
+    drawPair("तारीख:", r.date, "#000000");
+    drawPair("ग्राहक:", r.custName, "#000000");
+    drawPair("मोबाइल:", r.custPhone, "#000000");
+    drawPair("सामान:", r.product, "#000000");
+    drawPair("कुल MRP / बिल:", "₹" + Number(r.total).toLocaleString("en-IN"), "#000000");
+    drawPair("Discount:", r.due > 0 ? "उधार पर लागू नहीं (MRP)" : "₹0", "#c2410c");
+    drawPair("Advance जमा (" + r.mode + "):", "₹" + Number(r.paid).toLocaleString("en-IN"), "#15803d");
+    drawPair("इस बिल की बकाया राशि:", "₹" + Number(r.due).toLocaleString("en-IN"), "#dc2626");
+    drawPair("कुल बकाया (पुराना + अभी):", "₹" + Number(r.cumTotalDue).toLocaleString("en-IN"), "#991b1b");
+    drawPair("बाकी देने की तारीख:", r.promiseDate, "#000000");
+
+    if (r.prevSummaryText) {
+      y += 6;
+      ctx.textAlign = "left";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillStyle = "#9a3412";
+      var lines = r.prevSummaryText.replace(/\*/g, "").split("
+");
+      lines.forEach(function(ln) {
+        if (ln.trim()) {
+          ctx.fillText(ln.trim(), 42, y);
+          y += 22;
+        }
+      });
+    }
+
+    y += 14;
+    ctx.textAlign = "left";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillStyle = "#111111";
+    ctx.fillText("नोट: उधार राशि वादा तारीख तक जमा करें। देरी पर शुल्क लागू।", 42, y);
+    y += 24;
+    ctx.fillText("सप्लीमेंट का सेवन जिम प्रबंधन की बताई मात्रा में ही करें।", 42, y);
+
+    y += 45;
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText("Saurabh Singh Chandel (Owner)", 42, y);
+    ctx.font = "12px sans-serif";
+    ctx.fillText("5 Brother's Fitness Club · 📞 9140417259", 42, y + 20);
+
+    var dataUrl = canvas.toDataURL("image/png");
+    var a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = "Supplement_Receipt_" + (r.billId || "Bill") + ".png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    if (st) st.textContent = "✅ रसीद डाउनलोड हो गई (" + a.download + ")!";
+  } catch(err) {
+    if (st) st.textContent = "⚠️ डाउनलोड में समस्या — कृपया Print बटन दबाएं।";
   }
 }
 
@@ -823,13 +953,13 @@ function renderBillsList() {
       </div>
       <div style="font-size:12px;color:#aaa;">
         🧾 Bill: <b>${b.id}</b> | 📞 ${b.customerPhone || b.phone} | 📦 ${b.productName || b.itemsDesc}<br>
-        💰 कुल बिल: <b>₹${b.total}</b> (जमा: <span style="color:var(--green)">₹${paid}</span> via ${b.mode || 'Cash'}) | 📅 ${b.billDate || b.date}
-        ${b.promiseDate ? '<br>⏰ Promise Date: <b style="color:var(--gold)">' + b.promiseDate + '</b>' : ''}
+        💰 कुल बिल: <b>₹${b.total}</b> (जमा: <span style="color:var(--green)">₹${paid}</span> via ${b.mode || 'Cash'}) | 📅 ${formatDMYDisplay(b.billDate || b.date)}
+        ${b.promiseDate ? '<br>⏰ Promise Date: <b style="color:var(--gold)">' + formatDMYDisplay(b.promiseDate) + '</b>' : ''}
       </div>
       <div class="action-row">
         ${!isCleared ? `<button type="button" class="btn-mini bm-pay" onclick="openPayUdharModal('${b.id}')">💵 उधार जमा</button>` : ''}
         <button type="button" class="btn-mini bm-rcpt" onclick="openReceiptAndDownloadById('${b.id}')">🧾 रसीद</button>
-        <button type="button" class="btn-mini bm-wa" onclick="sendUdharWhatsApp('${b.customerName || b.name}', '${b.customerPhone || b.phone}', ${due}, '${b.productName || b.itemsDesc}', '${b.id}', ${Number(b.total || 0)}, ${paid})">📲 Customer</button>
+        <button type="button" class="btn-mini bm-wa" onclick="sendUdharWhatsApp('${String(b.customerName || b.name).replace(/'/g, "")}', '${b.customerPhone || b.phone}', ${due}, '${String(b.productName || b.itemsDesc).replace(/'/g, "")}', '${b.id}', ${Number(b.total || 0)}, ${paid})">📲 Customer</button>
         <button type="button" class="btn-mini bm-rcpt" onclick="sendSelfById('${b.id}')">📲 Self</button>
         <button type="button" class="btn-mini bm-del" onclick="deleteBill('${b.id}')">🗑️</button>
       </div>
@@ -838,13 +968,12 @@ function renderBillsList() {
   });
 }
 
-
 function openReceiptAndDownloadById(billId) {
   var bills = getBills();
   var b = bills.find(x => String(x.id) === String(billId));
   if (b) {
     openReceiptForBill(b);
-    setTimeout(function(){ downloadSupplementReceiptAuto(); }, 350);
+    setTimeout(function(){ downloadReceiptNow(); }, 250);
   }
 }
 
@@ -859,32 +988,40 @@ function sendSelfById(billId) {
   var totalVal = Number(b.total || (totalPaid + due) || 0);
   var prodVal = b.productName || b.itemsDesc || "Supplement";
   var prevList = getPreviousUdharForCustomer(custNameVal, custPhoneVal, b.id);
+  var prevSum = prevList.reduce(function(s, x){ return s + Number(x.dueAmount != null ? x.dueAmount : (x.due || 0)); }, 0);
+  var cumTotalDue = due + prevSum;
   var prevSummaryText = "";
   if (prevList.length > 0) {
-    var prevSum = prevList.reduce(function(s, x){ return s + Number(x.dueAmount || x.due || 0); }, 0);
-    prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
-      return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount || pb.due || 0);
-    }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum;
+    prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
+      return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
+    }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
   }
-  sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, b.id, totalVal, totalPaid, prevSummaryText, "self");
+  sendReceiptToTarget(custNameVal, custPhoneVal, due, prodVal, b.id, totalVal, totalPaid, cumTotalDue, prevSummaryText, "self");
 }
 
+function sendReceiptToTarget(name, phone, due, product, billId, total, paid, cumTotalDue, prevSummaryText, target) {
+  var msg = "🧾 *5 BROTHER'S FITNESS CLUB — SUPPLEMENT BILL*
+" +
+    "Bill No: *#" + (billId || "") + "*
+" +
+    "Customer: *" + name + "* (" + (phone || "-") + ")
+" +
+    "Product: *" + product + "*
+" +
+    "Total: *₹" + (total || 0) + "* | Paid: *₹" + (paid || 0) + "*
+" +
+    "इस बिल की बकाया: *₹" + (due || 0) + "* | कुल बकाया: *₹" + (cumTotalDue != null ? cumTotalDue : (due || 0)) + "*" +
+    (prevSummaryText || "") + "
 
-function openReceiptById(billId) {
-  var bills = getBills();
-  var b = bills.find(x => String(x.id) === String(billId));
-  if (b) openReceiptForBill(b);
-}
-
-function sendReceiptToTarget(name, phone, due, product, billId, total, paid, prevSummaryText, target) {
-  var msg = `🧾 *5 BROTHER'S FITNESS CLUB — SUPPLEMENT BILL*
-Bill No: *#${billId || ""}*
-Customer: *${name}* (${phone || "-"})
-Product: *${product}*
-Total: *₹${total || 0}* | Paid: *₹${paid || 0}* | Balance Due: *₹${due || 0}*${prevSummaryText || ""}
-
-${due > 0 ? "कृपया बकाया राशि समय पर जमा करवाएं।" : "आपका पूरा बिल चुकता हो चुका है। धन्यवाद!"}
-5 Brother's Fitness Club · 📞 9990954574`;
+" +
+    (due > 0 ? "कृपया बकाया राशि समय पर जमा करवाएं।" : "आपका पूरा बिल चुकता हो चुका है। धन्यवाद!") + "
+" +
+    "5 Brother's Fitness Club · 📞 9140417259";
 
   if (target === "self") {
     var ownerPhone = (localStorage.getItem("5BFC_SELF_WA") || "9140417259").replace(/\D/g, "").slice(-10);
@@ -903,14 +1040,20 @@ ${due > 0 ? "कृपया बकाया राशि समय पर ज�
 
 function sendUdharWhatsApp(name, phone, due, product, billId, total, paid) {
   var prevList = getPreviousUdharForCustomer(name, phone, billId);
+  var prevSum = prevList.reduce(function(s, x){ return s + Number(x.dueAmount != null ? x.dueAmount : (x.due || 0)); }, 0);
+  var cumTotalDue = Number(due || 0) + prevSum;
   var prevSummaryText = "";
   if (prevList.length > 0) {
-    var prevSum = prevList.reduce(function(s, x){ return s + Number(x.dueAmount || x.due || 0); }, 0);
-    prevSummaryText = "\n📌 *पिछला बकाया (Date Wise):*\n" + prevList.map(function(pb){
-      return "• " + (pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount || pb.due || 0);
-    }).join("\n") + "\nकुल पिछला बकाया: ₹" + prevSum;
+    prevSummaryText = "
+📌 *पिछला बकाया (Date Wise):*
+" + prevList.map(function(pb){
+      return "• " + formatDMYDisplay(pb.billDate || pb.date || "--") + " (" + (pb.productName || pb.itemsDesc || "Supplement") + "): ₹" + Number(pb.dueAmount != null ? pb.dueAmount : (pb.due || 0));
+    }).join("
+") + "
+कुल पिछला बकाया: ₹" + prevSum + "
+*कुल बकाया (अभी सहित): ₹" + cumTotalDue + "*";
   }
-  sendReceiptToTarget(name, phone, due, product, billId, total, paid, prevSummaryText, "customer");
+  sendReceiptToTarget(name, phone, due, product, billId, total, paid, cumTotalDue, prevSummaryText, "customer");
 }
 
 function openPayUdharModal(billId) {
@@ -964,6 +1107,9 @@ function submitUdharPayment(e) {
   closePayModal();
   renderBillsList();
   openReceiptForBill(b, amt);
+  setTimeout(function() {
+    downloadReceiptNow();
+  }, 300);
 }
 
 function deleteBill(billId) {
@@ -1130,6 +1276,7 @@ function renderContactList() {
       if (nEl) nEl.value = item.name || "";
       if (pEl) pEl.value = String(item.phone || "").replace(/\D/g, "").slice(-10);
       closeContactModal();
+      checkPreviousUdharForCustomer();
     };
     container.appendChild(div);
   });
@@ -1163,6 +1310,7 @@ window.addEventListener("popstate", function() {
 
 window.addEventListener("DOMContentLoaded", function() {
   document.getElementById("bBillDate").value = toLocalISO(new Date());
+  calcUdharBalance();
   renderBillsList();
 });
 </script>
