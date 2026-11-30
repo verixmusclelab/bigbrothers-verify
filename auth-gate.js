@@ -29,7 +29,7 @@
 
   // Check if admin session is already active
   window.bfcIsAdmin = async function() {
-    return sessionStorage.getItem(SESSION_KEY) === "true" || localStorage.getItem(SESSION_KEY) === "true";
+    return localStorage.getItem(SESSION_KEY) === "true" || sessionStorage.getItem(SESSION_KEY) === "true";
   };
 
   // Logout
