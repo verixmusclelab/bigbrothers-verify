@@ -277,57 +277,119 @@ function gatherAllTransactions() {
   try {
     var rawLogs = JSON.parse(localStorage.getItem("5BFC_COLLECTIONS") || localStorage.getItem("BFC_COLLECTIONS") || "[]");
     rawLogs.forEach(function(item) {
-      list.push({
-        date: item.date || item.timestamp ? new Date(item.date || item.timestamp).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-        type: item.type || "fees",
-        name: item.name || item.memberName || "सदस्य",
-        amount: Number(item.amount || item.amt || 0),
-        mode: item.mode || "Cash"
-      });
-    });
-  } catch(e) {}
-
-  // 2. Scan Pre-existing Members (Jo log pehle se admission le chuke hain ya jinki fees paid hai)
-  try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
-    members.forEach(function(m) {
-      // Admission entry from joinDate
-      if (m.joinDate) {
-        var feeAmt = Number(m.totalFee || m.planAmount || m.fee || 500);
-        // Only if fees was Paid or status Paid during admission
-        if (m.fees === "Paid" || m.status === "Paid" || m.status === "Full Paid") {
-          list.push({
-            date: m.joinDate,
-            type: "admission",
-            name: m.name + " (एडमिशन फीस)",
-            amount: feeAmt,
-            mode: m.mode || "Cash"
-          });
-        }
-      }
-
-      // If lastPaidDate exists and differs from joinDate
-      if (m.lastPaidDate && m.lastPaidDate !== m.joinDate) {
+      var d = item.date || (item.timestamp ? new Date(item.timestamp).toISOString().slice(0, 10) : "");
+      if (d) {
         list.push({
-          date: m.lastPaidDate,
-          type: "fees",
-          name: m.name + " (मासिक फीस रिन्यूअल)",
-          amount: Number(m.totalFee || m.fee || 500),
-          mode: m.payMode || "Cash"
+          date: d,
+          type: item.type || "fees",
+          name: item.name || item.memberName || "सदस्य",
+          amount: Number(item.amount || item.amt || 0),
+          mode: item.mode || "Cash"
         });
       }
     });
   } catch(e) {}
 
-  // 3. Scan Supplement store orders / udhar payments
+  // 2. Scan Pre-existing Members (Admissions & Fees)
   try {
-    var orders = JSON.parse(localStorage.getItem("5BFC_STORE_ORDERS") || "[]");
+    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || localStorage.getItem("bbf_master_records_v4") || "[]");
+    members.forEach(function(m) {
+      if (m.joinDate) {
+        var feeAmt = Number(m.totalFee || m.planAmount || m.paidAmount || m.paidFee || m.fee || 500);
+        if (m.fees === "Paid" || m.status === "Paid" || m.status === "Full Paid" || m.manualStatus === "Paid") {
+          list.push({
+            date: m.joinDate,
+            type: "admission",
+            name: m.name + " (एडमिशन फीस)",
+            amount: feeAmt,
+            mode: m.payMode || m.mode || "Cash"
+          });
+        }
+      }
+
+      if (m.lastPaidDate && m.lastPaidDate !== m.joinDate) {
+        list.push({
+          date: m.lastPaidDate,
+          type: "fees",
+          name: m.name + " (मासिक फीस रिन्यूअल)",
+          amount: Number(m.totalFee || m.paidFee || m.fee || 500),
+          mode: m.payMode || m.mode || "Cash"
+        });
+      }
+    });
+  } catch(e) {}
+
+  // 3. Scan Payments table (from pay.html)
+  try {
+    var payments = JSON.parse(localStorage.getItem("5bfc_payments") || "[]");
+    payments.forEach(function(p) {
+      var d = p.date || (p.timestamp ? new Date(p.timestamp).toISOString().slice(0, 10) : "");
+      if (d && Number(p.amount) > 0) {
+        var pType = p.type === "supplement" ? "supplement" : (p.type === "admission" ? "admission" : "fees");
+        list.push({
+          date: d,
+          type: pType,
+          name: p.name + (p.type === "supplement" ? " (सप्लीमेंट बिक्री)" : ""),
+          amount: Number(p.amount),
+          mode: p.mode || "Cash"
+        });
+      }
+    });
+  } catch(e) {}
+
+  // 4. Scan Supplement Bills & Udhar Payments (हर सप्लीमेंट बिल का जमा पैसा)
+  var supKeys = [
+    "5BFC_SUPPLEMENT_BILLS", "BFC_SUPPLEMENT_BILLS", "supplement_bills",
+    "5BFC_SUPPLEMENT_UDHAR", "BFC_SUPPLEMENT_UDHAR", "supplement_udhar",
+    "BFC_SUPPLEMENT_PAYMENTS", "5BFC_SUPPLEMENT_PAYMENTS"
+  ];
+  supKeys.forEach(function(k) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(k) || "[]");
+      if (Array.isArray(arr)) {
+        arr.forEach(function(item) {
+          // Check for paid amount in bill
+          var paidAmt = Number(item.paidAmount || item.paid || item.receivedAmount || item.deposit || (item.status === 'Paid' ? item.total || item.amount : 0));
+          var d = item.date || item.billDate || item.paidDate || (item.timestamp ? new Date(item.timestamp).toISOString().slice(0, 10) : "");
+          if (paidAmt > 0 && d) {
+            list.push({
+              date: d,
+              type: "supplement",
+              name: (item.customerName || item.name || item.buyerName || "ग्राहक") + " — " + (item.itemsDesc || item.productName || item.itemName || "सप्लीमेंट बिल"),
+              amount: paidAmt,
+              mode: item.mode || item.paymentMode || item.payMode || "Cash"
+            });
+          }
+          // Also check payment history array inside bill if any
+          if (Array.isArray(item.payments)) {
+            item.payments.forEach(function(py) {
+              var pyAmt = Number(py.amount || py.amt || 0);
+              var pyDate = py.date || py.paidDate || "";
+              if (pyAmt > 0 && pyDate) {
+                list.push({
+                  date: pyDate,
+                  type: "supplement",
+                  name: (item.customerName || item.name || "ग्राहक") + " — उधार वसूली / पेमेंट",
+                  amount: pyAmt,
+                  mode: py.mode || "Cash"
+                });
+              }
+            });
+          }
+        });
+      }
+    } catch(e) {}
+  });
+
+  // 5. Scan Supplement Store Orders
+  try {
+    var orders = JSON.parse(localStorage.getItem("5BFC_STORE_ORDERS") || localStorage.getItem("bfc_store_orders") || "[]");
     orders.forEach(function(o) {
       if (o.status === "Approved" || o.status === "Delivered" || o.paymentStatus === "Paid") {
         list.push({
-          date: o.date ? new Date(o.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+          date: o.date ? new Date(o.date).toISOString().slice(0, 10) : (o.orderDate || new Date().toISOString().slice(0, 10)),
           type: "supplement",
-          name: (o.customerName || "Customer") + " — " + (o.productName || "Supplement"),
+          name: (o.customerName || "Customer") + " — " + (o.productName || "सप्लीमेंट ऑर्डर"),
           amount: Number(o.total || o.amount || 0),
           mode: o.mode || "Online"
         });
@@ -339,8 +401,8 @@ function gatherAllTransactions() {
   var seen = {};
   var uniqueList = [];
   list.forEach(function(item) {
-    if (item.amount > 0) {
-      var sig = item.date + "_" + item.type + "_" + item.name + "_" + item.amount;
+    if (item.amount > 0 && item.date) {
+      var sig = item.date + "_" + item.type + "_" + item.name.trim().toLowerCase() + "_" + item.amount;
       if (!seen[sig]) {
         seen[sig] = true;
         uniqueList.push(item);
