@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>5 Brother's Fitness Club — WhatsApp Fee Reminder</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;min-height:100%;background:#060813;color:#f8fafc;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:12px 10px 80px}
+.wrap{max-width:520px;margin:0 auto}
+
+header{background:linear-gradient(135deg,#1c1503,#0b1224);border:2px solid #f59e0b;border-radius:16px;padding:14px;margin-bottom:12px;text-align:center;box-shadow:0 6px 24px rgba(245,158,11,0.2)}
+.om-badge{display:inline-block;background:#f59e0b;color:#050814;font-size:11px;font-weight:900;padding:3px 10px;border-radius:999px;margin-bottom:6px;letter-spacing:0.5px}
+header h1{font-size:18px;font-weight:900;color:#ffd166}
+header p{font-size:11.5px;color:#94a3b8;margin-top:2px}
+
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:#0b1329;border:1.5px solid #1e2d52;border-radius:12px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffd166}
+.stat span{font-size:10px;color:#94a3b8;font-weight:700}
+
+.card{background:#0b1329;border:1.5px solid #1e2d52;border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:13.5px;color:#22d3ee;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fg{margin-bottom:8px;position:relative}
+label{display:block;font-size:11px;color:#cbd5e1;font-weight:700;margin-bottom:3px}
+.fc{width:100%;padding:10px 11px;border-radius:8px;border:1px solid #243356;background:#060a17;color:#fff;font-size:13px;outline:none}
+.fc:focus{border-color:#22d3ee}
+
+/* Autocomplete search dropdown */
+.autocomplete-list{position:absolute;top:100%;left:0;right:0;background:#0d162e;border:1.5px solid #0284c7;border-radius:8px;max-height:190px;overflow-y:auto;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,0.8);display:none}
+.ac-item{padding:9px 11px;border-bottom:1px solid #1a2747;font-size:12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.ac-item:hover,.ac-item:active{background:#162447}
+.ac-item b{color:#ffd166}
+.ac-item small{color:#94a3b8}
+
+.btn{width:100%;padding:11px;border-radius:10px;border:none;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn-gold{background:linear-gradient(135deg,#ffd166,#f59e0b);color:#050814}
+.btn-wa{background:#25d366;color:#050814;font-size:12px;padding:8px 12px;border-radius:8px;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.btn-call{background:#0284c7;color:#fff;font-size:12px;padding:8px 12px;border-radius:8px;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.btn-sm{padding:6px 10px;border-radius:6px;font-size:11px;font-weight:800;border:none;cursor:pointer}
+
+.zone-selector{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}
+.zone-btn{padding:8px 4px;border-radius:8px;border:1.5px solid #334155;background:#091024;font-size:11px;font-weight:800;color:#cbd5e1;cursor:pointer;text-align:center}
+.zone-btn.active-green{border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,0.15)}
+.zone-btn.active-yellow{border-color:#f59e0b;color:#fbbf24;background:rgba(245,158,11,0.15)}
+.zone-btn.active-red{border-color:#ef4444;color:#f87171;background:rgba(239,68,68,0.15)}
+
+.search-box-wrap{margin-bottom:12px}
+.search-input{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid #0284c7;background:#040711;color:#fff;font-size:13px;outline:none}
+.search-input:focus{border-color:#38bdf8}
+
+.item{background:#070d1d;border:1.5px solid #1a2747;border-radius:12px;padding:12px;margin-top:9px;position:relative}
+.item.due-red{border-color:rgba(239,68,68,0.6)}
+.item.due-yellow{border-color:rgba(245,158,11,0.6)}
+.item.due-green{border-color:rgba(34,197,94,0.6)}
+
+.item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.item-name{font-size:14.5px;font-weight:900;color:#fff}
+.item-amt{font-size:14.5px;font-weight:900;color:#ef4444}
+.item-sub{font-size:11px;color:#94a3b8;line-height:1.5}
+.item-actions{display:flex;gap:7px;margin-top:10px;padding-top:8px;border-top:1px solid #16223d;flex-wrap:wrap;align-items:center}
+
+.msg-preview{background:#040711;border:1px dashed #38bdf8;border-radius:8px;padding:8px 10px;font-size:11.5px;color:#bae6fd;margin-top:8px;line-height:1.45;white-space:pre-wrap}
+.empty-box{text-align:center;padding:24px 12px;color:#94a3b8;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="om-badge">👑 5 BROTHER'S FITNESS CLUB</div>
+    <h1>WHATSAPP FEE REMINDER</h1>
+    <p>Akrampur, Unnao • Auto-Search &amp; Direct Fee Reminder</p>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat"><b id="kpiTotalMembers">0</b><span>Total Members</span></div>
+    <div class="stat"><b id="kpiDueMembers" style="color:#ef4444;">0</b><span>Due Members</span></div>
+    <div class="stat"><b id="kpiTotalDueAmt" style="color:#f59e0b;">₹0</b><span>Total Bakaya</span></div>
+  </div>
+
+  <!-- SEARCH ANY MEMBER INDIVIDUALLY -->
+  <div class="card">
+    <h2>🔍 सदस्य खोजें (Auto-Search Member)</h2>
+    <div class="search-box-wrap">
+      <input type="text" id="memberSearchFilter" class="search-input" placeholder="सदस्य का नाम या मोबाइल नंबर टाइप करें..." oninput="filterMemberList()">
+    </div>
+    <div id="searchResultsCount" style="font-size:11px;color:#94a3b8;margin-bottom:6px;"></div>
+  </div>
+
+  <!-- ADD / UPDATE MEMBER WITH DUE -->
+  <div class="card">
+    <h2>➕ सदस्य जोड़ें या फीस सेट करें</h2>
+    <div class="row2">
+      <div class="fg">
+        <label>सदस्य का नाम (Auto-Suggest) *</label>
+        <input class="fc" id="mName" placeholder="नाम लिखें..." autocomplete="off" oninput="showNameSuggestions(this.value)">
+        <div id="nameSuggestBox" class="autocomplete-list"></div>
+      </div>
+      <div class="fg">
+        <label>मोबाइल नंबर (10 अंक) *</label>
+        <input class="fc" id="mPhone" type="tel" maxlength="10" placeholder="10 अंक मोबाइल">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="fg">
+        <label>बकाया राशि (₹) *</label>
+        <input class="fc" id="mDue" type="number" value="1000">
+      </div>
+      <div class="fg">
+        <label>नियत तिथि / Due Date *</label>
+        <input class="fc" id="mDueDate" type="date">
+      </div>
+    </div>
+    
+    <label>रिमाइंडर टोन / मैसेज स्टाइल (Tone):</label>
+    <div class="zone-selector">
+      <div class="zone-btn" id="znYellow" onclick="selectZone('yellow')">🟡 विनम्र (Polite)</div>
+      <div class="zone-btn active-red" id="znRed" onclick="selectZone('red')">🔴 सख्त व जिम्मेदार (Firm)</div>
+      <div class="zone-btn" id="znGreen" onclick="selectZone('green')">🟢 अंतिम सूचना (Final)</div>
+    </div>
+
+    <button type="button" class="btn btn-gold" onclick="saveNewDueMember()">💾 सुरक्षित करें / अपडेट करें</button>
+  </div>
+
+  <!-- MEMBER REMINDER LIST -->
+  <div class="card">
+    <h2>
+      <span>📢 सदस्य सूची व WhatsApp रिमाइंडर</span>
+      <button type="button" onclick="loadAllMembersFromGymDB()" style="background:#111b33;color:#38bdf8;border:1px solid #2c3e6b;padding:4px 8px;border-radius:6px;font-size:10.5px;cursor:pointer;">↻ Sync Members</button>
+    </h2>
+    <div id="dueMembersList"></div>
+  </div>
+</div>
+
+<script>
+const DB_KEY = "5BFC_WA_REMINDER_DB_V2";
+let selectedTone = "red";
+let allKnownMembers = [];
+
+function getDB() {
+  try {
+    return JSON.parse(localStorage.getItem(DB_KEY) || "[]") || [];
+  } catch(e) { return []; }
+}
+
+function setDB(data) {
+  localStorage.setItem(DB_KEY, JSON.stringify(data));
+  renderAll();
+}
+
+// Automatically pool all members from existing local databases (5BFC_MEMBERS, OM_APP_DATABASE_V2, etc.)
+function loadAllMembersFromGymDB() {
+  const map = new Map();
+  
+  // Check common gym local storage keys
+  const keys = ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions", "OM_APP_DATABASE_V2"];
+  keys.forEach(k => {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed) ? parsed : (parsed.members || []);
+      list.forEach(m => {
+        if (!m || !m.name) return;
+        const phone = String(m.phone || "").replace(/\D/g, "").slice(-10);
+        const key = phone || m.name.toLowerCase().trim();
+        if (!map.has(key)) {
+          map.set(key, {
+            name: m.name.trim(),
+            phone: phone,
+            due: Number(m.due || m.dueAmount || 0),
+            date: m.date || m.joinDate || new Date().toISOString().slice(0, 10),
+            batch: m.batch || ""
+          });
+        }
+      });
+    } catch(e) {}
+  });
+
+  allKnownMembers = Array.from(map.values());
+  if (allKnownMembers.length === 0) {
+    allKnownMembers = [
+      { name: "Rohit Sharma", phone: "9876543210", due: 1000, date: new Date().toISOString().slice(0, 10), batch: "Morning" },
+      { name: "Vikas Yadav", phone: "9839001122", due: 1000, date: new Date().toISOString().slice(0, 10), batch: "Evening" },
+      { name: "Ankit Mishra", phone: "9450001122", due: 500, date: new Date().toISOString().slice(0, 10), batch: "Morning" }
+    ];
+  }
+
+  // Merge into reminder DB if not already present
+  const currentDb = getDB();
+  const existingPhones = new Set(currentDb.map(x => x.phone));
+  let added = false;
+  allKnownMembers.forEach(km => {
+    if (km.phone && !existingPhones.has(km.phone)) {
+      currentDb.push({
+        id: "mem_" + (km.phone || Math.random().toString(36).slice(2, 7)),
+        name: km.name,
+        phone: km.phone,
+        due: km.due > 0 ? km.due : 1000,
+        date: km.date || new Date().toISOString().slice(0, 10),
+        tone: "red"
+      });
+      added = true;
+    }
+  });
+
+  if (added || currentDb.length === 0) {
+    setDB(currentDb);
+  } else {
+    renderAll();
+  }
+}
+
+function selectZone(z) {
+  selectedTone = z;
+  document.getElementById("znYellow").className = "zone-btn" + (z === "yellow" ? " active-yellow" : "");
+  document.getElementById("znRed").className = "zone-btn" + (z === "red" ? " active-red" : "");
+  document.getElementById("znGreen").className = "zone-btn" + (z === "green" ? " active-green" : "");
+}
+
+// Autocomplete suggestions when typing in Name field
+function showNameSuggestions(val) {
+  const box = document.getElementById("nameSuggestBox");
+  const q = val.trim().toLowerCase();
+  if (!q) {
+    box.style.display = "none";
+    return;
+  }
+
+  const matches = allKnownMembers.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+  if (matches.length === 0) {
+    box.style.display = "none";
+    return;
+  }
+
+  box.innerHTML = matches.slice(0, 8).map(m => `
+    <div class="ac-item" onclick="pickSuggestedMember('${m.name.replace(/'/g, "\\'")}', '${m.phone}', ${m.due || 1000})">
+      <div><b>${m.name}</b> <small>(📞 ${m.phone})</small></div>
+      <small style="color:#fbbf24;">₹${m.due || 1000}</small>
+    </div>
+  `).join("");
+  box.style.display = "block";
+}
+
+function pickSuggestedMember(name, phone, due) {
+  document.getElementById("mName").value = name;
+  document.getElementById("mPhone").value = phone;
+  document.getElementById("mDue").value = due || 1000;
+  document.getElementById("nameSuggestBox").style.display = "none";
+}
+
+function saveNewDueMember() {
+  const name = document.getElementById("mName").value.trim();
+  const phone = document.getElementById("mPhone").value.replace(/\D/g, "").slice(-10);
+  const due = Number(document.getElementById("mDue").value || 0);
+  const date = document.getElementById("mDueDate").value || new Date().toISOString().slice(0, 10);
+
+  if (!name || phone.length < 10 || due <= 0) {
+    alert("कृपया सदस्य का पूरा नाम, 10 अंक मोबाइल और सही बकाया राशि दर्ज करें!");
+    return;
+  }
+
+  const list = getDB();
+  const existingIdx = list.findIndex(x => x.phone === phone);
+  if (existingIdx !== -1) {
+    list[existingIdx].name = name;
+    list[existingIdx].due = due;
+    list[existingIdx].date = date;
+    list[existingIdx].tone = selectedTone;
+  } else {
+    list.unshift({
+      id: "mem_" + Date.now(),
+      name, phone, due, date, tone: selectedTone
+    });
+  }
+  setDB(list);
+
+  document.getElementById("mName").value = "";
+  document.getElementById("mPhone").value = "";
+  document.getElementById("mDue").value = "1000";
+  alert("✅ सदस्य विवरण सुरक्षित हो गया!");
+}
+
+// Professional strict and firm message (without objectionable slang)
+function getWhatsAppMessage(m) {
+  const upi = "9140417259@okbizaxis";
+  const gym = "5 BROTHER'S FITNESS CLUB";
+
+  if (m.tone === "yellow") {
+    return `नमस्ते ${m.name} जी! 💪\n\n` +
+      `यह *${gym}* की तरफ से विनम्र सूचना है। आपकी जिम की मासिक फीस *₹${m.due}* बकाया है।\n` +
+      `📅 नियत तिथि: ${m.date}\n\n` +
+      `कृपया समय पर भुगतान करके सहयोग करें ताकि आपकी ट्रेनिंग बिना किसी रुकावट के जारी रहे।\n\n` +
+      `📲 UPI भुगतान करें:\n${upi}\n\nधन्यवाद!\n— 5 Brother's Fitness Club`;
+  } else if (m.tone === "green") {
+    return `⚠️ *अंतिम सूचना (FINAL NOTICE) — ${gym}*\n\n` +
+      `प्रिय *${m.name}*,\n` +
+      `आपकी फीस *₹${m.due}* अभी तक जमा नहीं हो पाई है। आज फीस क्लियर करने का अंतिम दिन है।\n\n` +
+      `कृपया नीचे दिए गए UPI पर तुरंत भुगतान करके स्क्रीनशॉट भेजें:\n` +
+      `📲 *UPI ID:* ${upi}\n\n` +
+      `समय पर फीस जमा न होने पर कल से बायोमेट्रिक उपस्थिति व एंट्री अस्थायी रूप से बंद कर दी जाएगी।\n\nधन्यवाद!`;
+  } else {
+    // Red Tone: Strict, firm, formal and impactful (replacing the previous colloquial line)
+    return `🚨 *FEE REMINDER — ${gym}*\n\n` +
+      `प्रिय *${m.name}*,\n` +
+      `आपकी जिम की बकाया फीस *₹${m.due}* (नियत तिथि: ${m.date}) अभी तक जमा नहीं हुई है।\n\n` +
+      `⚠️ *सूचना:* कृपया आज ही अपनी बकाया फीस क्लियर करें ताकि आपकी सदस्यता और दैनिक वर्कआउट बिना रुकावट जारी रह सके। समय पर भुगतान न होने पर सेवा व बायोमेट्रिक एक्सेस रोका जा सकता है।\n\n` +
+      `📲 *तुरंत ऑनलाइन भुगतान करें:*\n` +
+      `*UPI ID:* ${upi}\n\n` +
+      `भुगतान के बाद इसी नंबर पर स्क्रीनशॉट भेजें।\nधन्यवाद!\n— 5 Brother's Fitness Club`;
+  }
+}
+
+function openWhatsApp(id) {
+  const list = getDB();
+  const m = list.find(x => x.id === id);
+  if (!m) return;
+  const text = getWhatsAppMessage(m);
+  const cleanPhone = "91" + m.phone.replace(/\D/g, "").slice(-10);
+  const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(text)}`;
+  window.open(waUrl, "_blank");
+}
+
+function markPaid(id) {
+  if (!confirm("क्या इस सदस्य की फीस प्राप्त हो चुकी है? इसे लिस्ट से हटा दें?")) return;
+  const list = getDB().filter(x => x.id !== id);
+  setDB(list);
+}
+
+function updateMemberTone(id, tone) {
+  const list = getDB();
+  const m = list.find(x => x.id === id);
+  if (m) {
+    m.tone = tone;
+    setDB(list);
+  }
+}
+
+function filterMemberList() {
+  renderAll();
+}
+
+function renderAll() {
+  const list = getDB();
+  const q = (document.getElementById("memberSearchFilter")?.value || "").trim().toLowerCase();
+  
+  const filtered = list.filter(m => {
+    if (!q) return true;
+    return m.name.toLowerCase().includes(q) || m.phone.includes(q);
+  });
+
+  const totDue = list.reduce((s, x) => s + Number(x.due || 0), 0);
+  document.getElementById("kpiTotalMembers").textContent = String(allKnownMembers.length || list.length);
+  document.getElementById("kpiDueMembers").textContent = String(list.length);
+  document.getElementById("kpiTotalDueAmt").textContent = "₹" + totDue.toLocaleString("en-IN");
+
+  const countBox = document.getElementById("searchResultsCount");
+  if (q) {
+    countBox.textContent = `खोज परिणाम: ${filtered.length} सदस्य मिले`;
+  } else {
+    countBox.textContent = `कुल ${list.length} सदस्य उपलब्ध हैं`;
+  }
+
+  const box = document.getElementById("dueMembersList");
+  if (filtered.length === 0) {
+    box.innerHTML = `<div class="empty-box">🔍 कोई सदस्य नहीं मिला। नाम या मोबाइल नंबर बदलकर देखें।</div>`;
+    return;
+  }
+
+  box.innerHTML = filtered.map(m => {
+    const msg = getWhatsAppMessage(m);
+    const toneBadge = m.tone === "red" ? "🔴 सख्त (Firm)" : m.tone === "yellow" ? "🟡 विनम्र (Polite)" : "🟢 अंतिम नोटिस";
+    return `
+      <div class="item due-${m.tone}">
+        <div class="item-top">
+          <div class="item-name">${m.name}</div>
+          <div class="item-amt">₹${m.due} बकाया</div>
+        </div>
+        <div class="item-sub">
+          📞 +91 ${m.phone} • नियत तिथि: <b>${m.date}</b> • टोन: <b>${toneBadge}</b>
+        </div>
+        <div class="msg-preview">${msg}</div>
+        <div class="item-actions">
+          <a class="btn-wa" href="javascript:void(0)" onclick="openWhatsApp('${m.id}')">📲 WhatsApp भेजें</a>
+          <a class="btn-call" href="tel:${m.phone}">📞 Call</a>
+          <select onchange="updateMemberTone('${m.id}', this.value)" style="background:#091024;border:1px solid #243356;color:#ffd166;padding:7px;border-radius:6px;font-size:11px;font-weight:700;">
+            <option value="red" ${m.tone === 'red' ? 'selected' : ''}>🔴 सख्त</option>
+            <option value="yellow" ${m.tone === 'yellow' ? 'selected' : ''}>🟡 विनम्र</option>
+            <option value="green" ${m.tone === 'green' ? 'selected' : ''}>🟢 अंतिम नोटिस</option>
+          </select>
+          <button type="button" onclick="markPaid('${m.id}')" style="background:#1e293b;color:#4ade80;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;margin-left:auto;">✅ Paid (हटाएं)</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// Close suggestion box on outside click
+document.addEventListener("click", function(e) {
+  if (!e.target.closest("#mName") && !e.target.closest("#nameSuggestBox")) {
+    const box = document.getElementById("nameSuggestBox");
+    if (box) box.style.display = "none";
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("mDueDate").value = new Date().toISOString().slice(0, 10);
+  loadAllMembersFromGymDB();
+});
+</script>
+</body>
+</html>
