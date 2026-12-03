@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>5BFC — Fees Baaki / Absent WhatsApp</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#050505;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh;padding:12px}
+.wrap{max-width:560px;margin:0 auto}
+.card{background:#111;border:1.5px solid #ff3344;border-radius:12px;padding:14px;margin-bottom:12px}
+.gold{color:#ffcc00}.green{color:#00ff66}.red{color:#ff5555}.muted{color:#888;font-size:11px}
+input,select,textarea{width:100%;background:#181818;border:1px solid #444;color:#fff;padding:11px;border-radius:8px;font-size:14px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#ff3344}
+.btn{border:none;border-radius:8px;padding:9px 12px;font-weight:700;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn-gold{background:#ffcc00;color:#000}.btn-green{background:#00ff66;color:#000}.btn-dark{background:#333;color:#fff}
+.btn-wa{background:#25D366;color:#fff;font-weight:800}.btn-blue{background:#1e88e5;color:#fff}
+.btn-red{background:#3a1515;color:#ff6666;border:1px solid #ff4444}
+.tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}
+.tab{text-align:center;padding:10px 2px;border-radius:8px;background:#1a1a1a;border:1px solid #333;color:#aaa;font-size:12px;font-weight:700;cursor:pointer}
+.tab.on{background:#ff3344;color:#fff;border-color:#ff3344}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#181818;border-radius:8px;padding:9px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ff3344}.stat span{font-size:10px;color:#888}
+.p{background:#0e0e0e;border:1px solid #333;border-left:4px solid #ff3344;border-radius:10px;padding:12px;margin-bottom:10px}
+.p.absent{border-left-color:#ffcc00;background:#141208}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.b-red{background:#440000;color:#ff9a9a}.b-yellow{background:#332900;color:#ffcc00}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.hide{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+a.home{background:#ff3344;color:#fff;text-decoration:none;font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px}
+h1{font-size:16px;color:#ff3344;text-align:center;margin-bottom:4px}
+.msg-box{background:#141414;border:1px dashed #555;padding:10px;border-radius:8px;margin-top:8px;font-size:12px;white-space:pre-wrap;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="home" href="app.html">⬅ Home</a>
+    <span class="gold" style="font-size:11px;font-weight:700">5 BROTHER'S FITNESS CLUB</span>
+    <button class="btn btn-dark" onclick="location.reload()">🔄 Refresh</button>
+  </div>
+
+  <div class="card">
+    <h1>📲 Fees Baaki / Absent WhatsApp</h1>
+    <p class="muted" style="text-align:center;margin-bottom:10px">फीस बकाया व जिम न आने वाले सदस्यों को 1-Click WhatsApp रिमाइंडर</p>
+    
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>कुल सदस्य</span></div>
+      <div class="stat"><b id="sFeesDue" style="color:#ff5555">₹0</b><span>कुल बाकी फीस</span></div>
+      <div class="stat"><b id="sAbsent" style="color:#ffcc00">0</b><span>गैरहाज़िर (Absent)</span></div>
+    </div>
+
+    <div id="srcNote" class="muted" style="text-align:center;margin-bottom:8px"></div>
+    <input id="q" type="search" placeholder="🔍 नाम या मोबाइल नंबर से खोजें..." oninput="render()" autocomplete="off">
+
+    <div class="tabs">
+      <div class="tab on" data-mode="fees" onclick="setMode('fees')">💰 फीस बकाया (Fees Due)</div>
+      <div class="tab" data-mode="absent" onclick="setMode('absent')">🏋️‍♂️ गैरहाज़िर (Absent Alert)</div>
+    </div>
+  </div>
+
+  <!-- Quick Add / Direct WhatsApp Sender -->
+  <div class="card" style="border-color:#333">
+    <div style="font-size:13px;font-weight:700;color:#ffcc00;margin-bottom:8px">⚡ तुरंत संदेश भेजें (Direct WhatsApp)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <input id="quickName" placeholder="नाम (उदा. राहुल)">
+      <input id="quickPhone" type="tel" maxlength="10" placeholder="10-digit मोबाइल नंबर">
+    </div>
+    <div id="quickFeesSection" style="margin-bottom:8px">
+      <input id="quickAmt" type="number" placeholder="बकाया राशि (उदा. 500)">
+    </div>
+    <div id="quickAbsentSection" class="hide" style="margin-bottom:8px">
+      <input id="quickDays" type="number" placeholder="कितने दिन से नहीं आए? (उदा. 4)">
+    </div>
+    <button class="btn btn-wa" style="width:100%" onclick="sendQuickWhatsApp()">💬 WhatsApp पर रिमाइंडर भेजें</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",
+  authDomain: "brother-s-fitness-club.firebaseapp.com",
+  projectId: "brother-s-fitness-club",
+  storageBucket: "brother-s-fitness-club.firebasestorage.app",
+  messagingSenderId: "781489019006",
+  appId: "1:781489019006:web:4a230698f2195e7208202f"
+};
+var db = null;
+try {
+  if (typeof firebase !== "undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if (typeof firebase !== "undefined" && firebase.firestore) db = firebase.firestore();
+} catch(e) { console.warn(e); }
+
+var GYM_NAME = "5 Brother's Fitness Club";
+var GYM_CONTACT = "9990954574";
+var MODE = "fees"; // 'fees' or 'absent'
+var MEMBERS = [];
+
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = Number(v); return isNaN(n) ? 0 : n; }
+function esc(s){ return String(s||"").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function rs(v){ return "₹" + Math.round(num(v)).toLocaleString("en-IN"); }
+
+function setMode(m){
+  MODE = m;
+  document.querySelectorAll(".tab").forEach(function(el){
+    el.classList.toggle("on", el.getAttribute("data-mode") === m);
+  });
+  if(m === "fees"){
+    $("quickFeesSection").classList.remove("hide");
+    $("quickAbsentSection").classList.add("hide");
+  } else {
+    $("quickFeesSection").classList.add("hide");
+    $("quickAbsentSection").classList.remove("hide");
+  }
+  render();
+}
+
+function parseD(v){
+  if(!v) return null; var t=String(v).trim(), d=null, x;
+  if((x=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) d=new Date(+x[1],+x[2]-1,+x[3]);
+  else if((x=t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))) d=new Date(+x[3],+x[2]-1,+x[1]);
+  else d=new Date(t);
+  return (d && !isNaN(d)) ? d : null;
+}
+function addMonthsClamped(d, n){
+  var t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  var last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return new Date(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), last));
+}
+// Attendance page jaisa hi niyam: fees ki due date joining-date ke din par
+function expiryOf(m){
+  var nf = parseD(m.nextFeeDate);
+  if(nf) return new Date(nf.getFullYear(), nf.getMonth(), nf.getDate());
+  var join = parseD(m.joinDate), last = parseD(m.lastPaid) || join;
+  if(!join && !last) return null;
+  if(!join) join = last;
+  if(!last) last = join;
+  var step = Math.max(1, parseInt(m.planMonths) || 1);
+  join = new Date(join.getFullYear(), join.getMonth(), join.getDate());
+  var limit = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 3);
+  var k = 0;
+  while(k < 1200 && addMonthsClamped(join, (k + 1) * step) <= limit) k++;
+  return addMonthsClamped(join, (k + 1) * step);
+}
+function feeInfo(m){
+  var manual = String(m.manualStatus || m.status || "Paid").toLowerCase();
+  var paid = manual.indexOf("paid") >= 0 && manual.indexOf("unpaid") < 0;
+  var diff = null, e = expiryOf(m);
+  if(e){
+    var n = new Date(), today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    diff = Math.round((e - today) / 86400000); // <0 = mahina nikal chuka
+  }
+  if(!paid) return {over:true, days:(diff !== null && diff < 0) ? -diff : 0};
+  if(diff !== null && diff < 0) return {over:true, days:-diff};
+  return {over:false, days:0};
+}
+function fmtDMY(v){ var d = parseD(v); return d ? ("0"+d.getDate()).slice(-2)+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+d.getFullYear() : ""; }
+
+async function loadData(){
+  $("list").innerHTML = '<p class="muted" style="text-align:center;padding:20px">सदस्य लोड हो रहे हैं...</p>';
+  var memberMap = new Map();
+  var cloudOk = false;
+
+  function addRec(m){
+    var phone = String(m.phone || m.mobile || "").replace(/\D/g,"").slice(-10);
+    var name = String(m.name || "").trim();
+    if(!name || !phone) return;
+    var id = phone + "_" + name.toLowerCase();
+    if(memberMap.has(id)) return;
+    var fi = feeInfo(m);
+    memberMap.set(id, {
+      name: name,
+      phone: phone,
+      due: num(m.dueAmount || m.due || m.pendingAmount || 0),
+      over: fi.over,
+      lateDays: fi.days,
+      promise: m.feesPromiseDate || "",
+      absentDays: num(m.absentDays || 0)
+    });
+  }
+
+  // 1. Cloud (Firebase) hi asli data hai
+  if(db){
+    try {
+      var snap = await db.collection("members").get();
+      snap.forEach(function(doc){ addRec(doc.data() || {}); });
+      cloudOk = memberMap.size > 0;
+    } catch(e){ console.warn(e); }
+  }
+  // 2. Cloud na mile tabhi is phone ka saved data
+  if(!cloudOk){
+    ["5BFC_MEMBERS", "bbf_master_records_v4"].forEach(function(k){
+      try {
+        var arr = JSON.parse(localStorage.getItem(k) || "[]");
+        if(Array.isArray(arr)) arr.forEach(function(m){ if(m) addRec(m); });
+      } catch(e){}
+    });
+  }
+
+  MEMBERS = Array.from(memberMap.values());
+  $("srcNote").textContent = cloudOk
+    ? "✅ डेटा: क्लाउड (Firebase) से लाइव"
+    : "⚠️ क्लाउड से डेटा नहीं मिला — सिर्फ इस फोन में सेव डेटा दिख रहा है";
+  render();
+}
+
+function render(){
+  var q = ($("q").value || "").toLowerCase().trim();
+  var filtered = MEMBERS.filter(function(m){
+    var matchSearch = !q || m.name.toLowerCase().includes(q) || m.phone.includes(q);
+    if(!matchSearch) return false;
+    if(MODE === "fees") return m.due > 0 || m.over;
+    return true;
+  });
+  if(MODE === "fees") filtered.sort(function(a,b){ return (b.lateDays - a.lateDays) || (b.due - a.due); });
+
+  var feesDueMembers = MEMBERS.filter(function(m){ return m.due > 0 || m.over; });
+  var totalFeesDue = MEMBERS.reduce(function(acc, m){ return acc + m.due; }, 0);
+  $("sTotal").textContent = feesDueMembers.length + " / " + MEMBERS.length;
+  $("sFeesDue").textContent = rs(totalFeesDue);
+  $("sAbsent").textContent = MEMBERS.filter(function(m){ return (m.absentDays > 2); }).length;
+
+  var listEl = $("list");
+  if(!filtered.length){
+    listEl.innerHTML = '<div class="card"><p class="muted" style="text-align:center">कोई रिकॉर्ड नहीं मिला। आप ऊपर सीधे नाम व नंबर डालकर तुरंत WhatsApp संदेश भेज सकते हैं।</p></div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(function(m){
+    if(MODE === "fees"){
+      var amtLine = m.due > 0 ? "आपकी जिम फीस का बकाया *"+rs(m.due)+"* बाकी है।" : "आपकी जिम फीस बकाया है।";
+      var text = "नमस्ते "+m.name+" जी,\n\n5 Brother's Fitness Club (उमराव खेड़ा, अकरमपुर, उन्नाव) से सूचना:\n"+amtLine+"\n\nकृपया समय पर अपनी फीस जमा करके अपनी फिटनेस ट्रेनिंग नियमित जारी रखें।\n\nधन्यवाद,\n5 Brother's Fitness Club\n📞 "+GYM_CONTACT;
+      var waUrl = "https://wa.me/91"+m.phone+"?text="+encodeURIComponent(text);
+      var late = m.lateDays > 0 ? m.lateDays+" दिन लेट" : "फीस बाकी";
+      var prom = m.promise ? '<div class="muted" style="color:#7dffa0">📅 वादा तारीख: '+esc(fmtDMY(m.promise))+'</div>' : '';
+
+      return '<div class="p">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center">'
+        + '<div><b style="font-size:15px">'+esc(m.name)+'</b><div class="muted">📱 '+esc(m.phone)+'</div>'+prom+'</div>'
+        + '<div style="text-align:right"><b class="red" style="font-size:16px">'+(m.due > 0 ? rs(m.due) : "बकाया")+'</b><div class="badge b-red">'+esc(late)+'</div></div>'
+        + '</div>'
+        + '<div class="msg-box">'+esc(text)+'</div>'
+        + '<div class="row">'
+        + '<a class="btn btn-wa" style="flex:1" href="'+waUrl+'" target="_blank">💬 WhatsApp रिमाइंडर भेजें</a>'
+        + '<a class="btn btn-blue" href="tel:'+esc(m.phone)+'">📞 Call</a>'
+        + '</div></div>';
+    } else {
+      var days = m.absentDays > 0 ? m.absentDays : 3;
+      var text = "नमस्ते "+m.name+" जी,\n\n5 Brother's Fitness Club से संपर्क किया जा रहा है।\nहमने देखा कि आप पिछले कुछ दिनों से जिम नहीं आ रहे हैं।\n\nबॉडी और फिटनेस के लिए *Consistency (नियमितता)* सबसे ज़रूरी है!\nआज ही जिम आएं और अपना वर्कआउट फिर से शुरू करें।\n\n'मेहनत करो — Progress बनाओ — अपनी Gym Fee बचाओ!'\n\n5 Brother's Fitness Club\n📞 "+GYM_CONTACT;
+      var waUrl = "https://wa.me/91"+m.phone+"?text="+encodeURIComponent(text);
+
+      return '<div class="p absent">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center">'
+        + '<div><b style="font-size:15px;color:#ffcc00">'+esc(m.name)+'</b><div class="muted">📱 '+esc(m.phone)+'</div></div>'
+        + '<div style="text-align:right"><span class="badge b-yellow">Absent Reminder</span></div>'
+        + '</div>'
+        + '<div class="msg-box">'+esc(text)+'</div>'
+        + '<div class="row">'
+        + '<a class="btn btn-wa" style="flex:1" href="'+waUrl+'" target="_blank">💬 WhatsApp Absent अलर्ट भेजें</a>'
+        + '<a class="btn btn-blue" href="tel:'+esc(m.phone)+'">📞 Call</a>'
+        + '</div></div>';
+    }
+  }).join("");
+}
+
+function sendQuickWhatsApp(){
+  var name = ($("quickName").value || "Member").trim();
+  var phone = ($("quickPhone").value || "").replace(/\D/g,"").slice(-10);
+  if(phone.length !== 10){
+    alert("कृपया सही 10-अंकों का मोबाइल नंबर डालें");
+    return;
+  }
+  var text = "";
+  if(MODE === "fees"){
+    var amt = num($("quickAmt").value) || 500;
+    text = "नमस्ते "+name+" जी,\n\n5 Brother's Fitness Club (उमराव खेड़ा, अकरमपुर, उन्नाव) से सूचना:\nआपकी जिम फीस का बकाया *"+rs(amt)+"* बाकी है।\n\nकृपया समय पर अपनी फीस जमा करके अपनी फिटनेस ट्रेनिंग नियमित जारी रखें।\n\nधन्यवाद,\n5 Brother's Fitness Club\n📞 "+GYM_CONTACT;
+  } else {
+    var d = $("quickDays").value ? $("quickDays").value + " दिनों" : "कुछ दिनों";
+    text = "नमस्ते "+name+" जी,\n\n5 Brother's Fitness Club से संपर्क किया जा रहा है।\nहमने देखा कि आप पिछले "+d+" से जिम नहीं आ रहे हैं।\n\nबॉडी और फिटनेस के लिए *Consistency (नियमितता)* सबसे ज़रूरी है!\nआज ही जिम आएं और अपना वर्कआउट फिर से शुरू करें।\n\n'मेहनत करो — Progress बनाओ — अपनी Gym Fee बचाओ!'\n\n5 Brother's Fitness Club\n📞 "+GYM_CONTACT;
+  }
+  window.open("https://wa.me/91" + phone + "?text=" + encodeURIComponent(text), "_blank");
+}
+
+window.addEventListener("DOMContentLoaded", loadData);
+</script>
+</body>
+</html>
