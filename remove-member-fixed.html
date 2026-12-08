@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>5BFC — Member Remove</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="auth-gate.js" data-mode="ondemand"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#080808;color:#fff;padding:12px;max-width:540px;margin:0 auto;min-height:100vh}
+a.home{display:inline-block;background:#ffcc00;color:#000;text-decoration:none;font-weight:700;font-size:12px;padding:6px 12px;border-radius:6px;margin-bottom:12px}
+h1{color:#ffcc00;font-size:18px;text-align:center;margin:8px 0 14px}
+.search{width:100%;background:#181818;border:1.5px solid #444;color:#fff;padding:11px;border-radius:8px;font-size:14px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;background:#181818;color:#ccc;border:1.5px solid #333;border-radius:8px;padding:9px;font-weight:800;font-size:12px}
+.tabs button.on{background:#ffcc00;color:#000;border-color:#ffcc00}
+.mem{background:#141414;border:1.5px solid #333;border-left:4px solid #ffcc00;border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px}
+.mem.gone{border-left-color:#ff3333;opacity:.85}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.muted{color:#999;font-size:12px;margin-top:2px}
+.src{display:inline-block;background:#222;color:#aaa;border-radius:999px;padding:2px 8px;font-size:10px;margin:5px 4px 0 0}
+.btn{border:0;border-radius:6px;padding:8px 12px;font-weight:800;font-size:12px;white-space:nowrap}
+.del{background:#ff3333;color:#fff}.undo{background:#22c55e;color:#000}
+.empty{text-align:center;color:#777;padding:30px 10px;font-size:13px}
+.warn{background:rgba(255,50,50,.12);border:1px solid #ff5555;border-radius:8px;padding:10px;font-size:12px;color:#ffbbbb;margin-bottom:12px;line-height:1.5}
+#gate{display:none;text-align:center;padding:40px 10px;color:#ffcc00}
+.count{text-align:center;color:#aaa;font-size:12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<a class="home" href="app.html">⬅ Home</a>
+<h1>🗑️ Member Remove</h1>
+<div id="gate">🔒 Admin login ज़रूरी है</div>
+<div id="main" style="display:none">
+  <div class="warn">⚠️ <b>Remove</b> दबाते ही सदस्य <b>हर लिस्ट</b> (5BFC_MEMBERS, bbf_master_records_v4, 5bfc_admissions…) और <b>Cloud</b> से हट जाएगा, और “हटाए गए” लिस्ट में दर्ज हो जाएगा — ताकि कोई पुरानी लिस्ट या दूसरा फ़ोन उसे वापस न ला सके। पूरा डेटा Ex-Members में सुरक्षित रहता है।</div>
+  <div class="tabs"><button id="tA" class="on" onclick="setTab('A')">सदस्य</button><button id="tR" onclick="setTab('R')">हटाए गए</button></div>
+  <input class="search" id="q" type="search" placeholder="नाम या मोबाइल से खोजें..." oninput="render()">
+  <div class="count" id="cnt"></div>
+  <div id="list"></div>
+</div>
+<script>
+/* ===== 5BFC Member Safai (sab pages me same) =====
+   Hatाया gaya member "5BFC_REMOVED" list (phone par) me jata hai — phone par bhi aur Cloud (removed_members) me bhi.
+   Isse koi bhi purani list / dusra phone use wapas nahi la sakta. Rejoin karne par naya joinDate/lastPaid hone se wo phir dikhega. */
+(function(){
+const RM_KEY="5BFC_REMOVED";
+const SKIP=/att_attempts|payments|BILLS|CREDIT|COLLECTIONS|khata|REMOVED|WA_|HIDE/i;
+const CLOUD=["members","gym_members","admissions","5bfc_admissions","5BFC_MEMBERS"];
+const p10=v=>String(v==null?"":v).replace(/\D/g,"").slice(-10);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function rmGet(){try{return JSON.parse(localStorage.getItem(RM_KEY)||"{}")||{}}catch(e){return{}}}
+function rmSet(o){localStorage.setItem(RM_KEY,JSON.stringify(o))}
+function keyOf(m){const p=p10(m.phone||m.mobile);return p.length===10?p:("id:"+String(m.id||""))}
+function isRemoved(m,rm){rm=rm||rmGet();const t=rm[keyOf(m)];if(!t)return false;
+  const last=String(m.lastPaid||m.joinDate||m.date||"").slice(0,10);return !last||last<=t.on;}
+function memberKeys(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(SKIP.test(k))continue;
+  try{const v=JSON.parse(localStorage.getItem(k));const a=Array.isArray(v)?v:(v&&Array.isArray(v.members)?v.members:null);
+  if(a&&a.some(x=>x&&x.name&&(x.phone||x.mobile)))out.push(k)}catch(e){}}return out}
+function purgeLocal(){const rm=rmGet();memberKeys().forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));
+  if(Array.isArray(v)){const n=v.filter(m=>!(m&&isRemoved(m,rm)));if(n.length!==v.length)localStorage.setItem(k,JSON.stringify(n))}
+  else if(v&&Array.isArray(v.members)){const n=v.members.filter(m=>!(m&&isRemoved(m,rm)));if(n.length!==v.members.length){v.members=n;localStorage.setItem(k,JSON.stringify(v))}}}catch(e){}})}
+function fdb(){try{return(typeof firebase!=="undefined"&&firebase.apps.length)?firebase.firestore():null}catch(e){return null}}
+async function pullRemoved(){const db=fdb();if(!db)return;try{const s=await db.collection("removed_members").get();const rm=rmGet();
+  s.forEach(d=>{const x=d.data();if(!rm[d.id]||rm[d.id].on<x.on)rm[d.id]=x});rmSet(rm)}catch(e){}purgeLocal()}
+async function removeEverywhere(m){const k=keyOf(m),ph=p10(m.phone||m.mobile);const rec={name:m.name||"",phone:ph,id:String(m.id||""),on:today(),at:Date.now()};
+  const rm=rmGet();rm[k]=rec;rmSet(rm);purgeLocal();const db=fdb();let cloudOk=!db?false:true;
+  if(db){try{await db.collection("removed_members").doc(k).set(rec)}catch(e){cloudOk=false}
+    try{await db.collection("ex_members").doc(String(m.id||ph)).set(JSON.parse(JSON.stringify(Object.assign({},m,{leftDate:rec.on,archivedAt:rec.at}))))}catch(e){}
+    for(const c of CLOUD){try{if(m.id!=null)await db.collection(c).doc(String(m.id)).delete();if(ph){
+      for(const val of [ph,Number(ph),"+91"+ph]){const q=await db.collection(c).where("phone","==",val).get();for(const d of q.docs)await d.ref.delete()}}}catch(e){}}}
+  return cloudOk}
+async function undoRemove(k){const rm=rmGet();delete rm[k];rmSet(rm);const db=fdb();if(db){try{await db.collection("removed_members").doc(k).delete()}catch(e){}}}
+window.BFC={p10,today,rmGet,isRemoved,memberKeys,purgeLocal,pullRemoved,removeEverywhere,undoRemove,keyOf};
+})();
+</script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",authDomain:"brother-s-fitness-club.firebaseapp.com",projectId:"brother-s-fitness-club",storageBucket:"brother-s-fitness-club.firebasestorage.app",messagingSenderId:"781489019006",appId:"1:781489019006:web:4a230698f2195e7208202f"};
+try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig)}catch(e){}
+let tab="A",ALL=[],cloudList=[];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function collect(){const map=new Map(),rm=BFC.rmGet();
+  const add=(m,src)=>{if(!m||!m.name||BFC.isRemoved(m,rm))return;const k=BFC.keyOf(m);const x=map.get(k);
+    if(x){if(!x.src.includes(src))x.src.push(src)}else map.set(k,{m,src:[src]})};
+  BFC.memberKeys().forEach(k=>{try{const v=JSON.parse(localStorage.getItem(k));(Array.isArray(v)?v:v.members).forEach(m=>add(m,k))}catch(e){}});
+  cloudList.forEach(m=>add(m,"☁️ Cloud"));ALL=[...map.values()];}
+function setTab(t){tab=t;tA.className=t==="A"?"on":"";tR.className=t==="R"?"on":"";render()}
+function render(){const q=(document.getElementById("q").value||"").toLowerCase().trim();const box=document.getElementById("list");
+  if(tab==="R"){const rm=BFC.rmGet();let r=Object.entries(rm).filter(([k,v])=>!q||(v.name||"").toLowerCase().includes(q)||k.includes(q));
+    cnt.textContent=r.length+" हटाए गए";box.innerHTML=r.length?r.map(([k,v])=>`<div class="mem gone"><div class="top"><div><b>${esc(v.name)}</b><div class="muted">📱 ${esc(v.phone)} · हटाया: ${esc(v.on)}</div></div><button class="btn undo" onclick='undo(${JSON.stringify(k)})'>↩️ वापस लाएं</button></div></div>`).join(""):'<div class="empty">कोई हटाया गया सदस्य नहीं</div>';return}
+  let r=ALL.filter(x=>!q||(x.m.name||"").toLowerCase().includes(q)||String(x.m.phone||"").includes(q));
+  cnt.textContent=r.length+" सदस्य (सब लिस्ट मिलाकर, एक नंबर = एक सदस्य)";
+  box.innerHTML=r.length?r.map((x,i)=>`<div class="mem"><div class="top"><div><b>${esc(x.m.name)}</b>
+    <div class="muted">📱 ${esc(x.m.phone||x.m.mobile||"—")} · जॉइन: ${esc(x.m.joinDate||x.m.date||"—")}</div>
+    <div>${x.src.map(s=>`<span class="src">${esc(s)}</span>`).join("")}</div></div>
+    <button class="btn del" onclick="removeOne(${ALL.indexOf(x)})">🗑️ Remove</button></div></div>`).join(""):'<div class="empty">कोई सदस्य नहीं मिला</div>';}
+async function removeOne(i){const x=ALL[i];if(!x)return;
+  if(!confirm(`"${x.m.name}" (${x.m.phone||""}) को हर लिस्ट और Cloud से हटाना है?`))return;
+  const ok=await BFC.removeEverywhere(x.m);await loadCloud();collect();render();
+  alert(ok?"✅ हटा दिया: "+x.m.name+"\nअब ये किसी भी पेज पर वापस नहीं आएगा।":"⚠️ इस फ़ोन से हट गया, पर Cloud तक नहीं पहुँचा (इंटरनेट/लॉगिन चेक करें)। इंटरनेट आने पर फिर Remove दबाएँ।");}
+async function undo(k){if(!confirm("इसे वापस लाना है? (हटाने की रोक हटेगी, पुरानी एंट्री Ex-Members/Admission से Rejoin करें)"))return;await BFC.undoRemove(k);render()}
+async function loadCloud(){cloudList=[];try{const s=await firebase.firestore().collection("members").get();s.forEach(d=>cloudList.push(Object.assign({id:d.id},d.data())))}catch(e){}}
+async function start(){document.getElementById("main").style.display="block";collect();render();await BFC.pullRemoved();await loadCloud();collect();render()}
+(async function(){let ok=false;try{if(typeof bfcIsAdmin==="function"){ok=await bfcIsAdmin();if(!ok&&typeof bfcLogin==="function")ok=await bfcLogin()}}catch(e){}
+  if(ok)start();else document.getElementById("gate").style.display="block"})();
+</script>
+</body>
+</html>
