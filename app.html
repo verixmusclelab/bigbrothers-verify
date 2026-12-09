@@ -49,52 +49,6 @@ body.staff .adm{display:flex!important}
 body.staff .sec-bar{display:flex!important}
 .grid.pubgrid{grid-template-columns:1fr}
 body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
-
-/* WhatsApp Due Reminder Modal */
-.wa-modal-ov{
-  display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);
-  z-index:9999;align-items:center;justify-content:center;padding:14px;
-}
-.wa-modal-ov.open{display:flex}
-.wa-modal-box{
-  width:100%;max-width:500px;background:#121212;border:2px solid #ffcc00;
-  border-radius:16px;padding:16px;max-height:92vh;overflow-y:auto;
-}
-.wa-modal-top{
-  display:flex;justify-content:space-between;align-items:center;
-  border-bottom:1px solid #2b2b2b;padding-bottom:10px;margin-bottom:12px;
-}
-.wa-modal-top h3{color:#ffcc00;font-size:16px;font-weight:800}
-.wa-close{background:none;border:0;color:#ff6666;font-size:22px;font-weight:900;cursor:pointer}
-.wa-fg{margin-bottom:10px}
-.wa-fg label{display:block;font-size:12px;color:#ccc;margin-bottom:4px;font-weight:700}
-.wa-fc{
-  width:100%;background:#090909;border:1px solid #3d3d3d;color:#fff;
-  border-radius:10px;padding:10px;font-size:13px;font-family:inherit;
-}
-.row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.badge-info{
-  background:#1a1400;border:1px dashed #ffcc00;color:#ffcc00;
-  padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;line-height:1.4;
-}
-.wa-preview{
-  width:100%;min-height:140px;background:#090909;border:1px solid #333;
-  color:#e5e5e5;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.5;
-  resize:vertical;font-family:inherit;
-}
-.wa-send-btn{
-  width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;
-  background:#25D366;color:#000;font-size:14px;font-weight:900;cursor:pointer;
-}
-.status-pill-wrap{
-  display:flex;gap:10px;margin-bottom:10px;
-}
-.status-pill{
-  flex:1;padding:8px;border-radius:8px;border:1px solid #444;background:#1a1a1a;
-  color:#fff;font-size:12px;font-weight:700;text-align:center;cursor:pointer;
-}
-.status-pill.active-paid{background:#004d1a;border-color:#00ff66;color:#00ff66}
-.status-pill.active-unpaid{background:#4d0a0a;border-color:#ff5555;color:#ff6666}
 </style>
 </head>
 <body>
@@ -171,6 +125,24 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
       Fees Pending
       <span class="sub">बकाया · Expire list</span>
     </a>
+
+    <!-- ===== NAYE BUTTONS (Paid + Remove + Bulk) ===== -->
+    <a class="tile adm red full" href="fees-baaki.html">
+      <span class="ico">💰</span>
+      <span>Fees Baaki (Paid + Remove)<br><span class="sub">Paid mark karo · Permanent Remove · WhatsApp</span></span>
+    </a>
+
+    <a class="tile adm cyan full" href="bulk-remove.html">
+      <span class="ico">🗑️</span>
+      <span>Bulk Remove Members<br><span class="sub">Multiple members ek saath permanent delete</span></span>
+    </a>
+
+    <a class="tile adm green full" href="bulk-export.html">
+      <span class="ico">📥</span>
+      <span>Bulk Export CSV<br><span class="sub">Selected / All members Excel export</span></span>
+    </a>
+    <!-- ===== NAYE BUTTONS END ===== -->
+
     <a class="tile adm red full" href="fees-baaki-absent-whatsapp.html">
       <span class="ico">📲</span>
       <span>Fees Baaki / Absent WhatsApp<br><span class="sub">फीस बकाया व जिम न आने वाले को WhatsApp संदेश भेजें</span></span>
@@ -199,26 +171,6 @@ body.staff .grid.pubgrid{grid-template-columns:1fr 1fr}
   </div>
 
   <footer>5 Brother's Fitness Club · Welcome</footer>
-</div>
-
-<!-- WHATSAPP DUE & ABSENT REMINDER MODAL (PROFESSIONAL PENDING LIST ONLY) -->
-<div class="wa-modal-ov" id="waDueModal">
-  <div class="wa-modal-box">
-    <div class="wa-modal-top">
-      <h3>📅 फीस बकाया सदस्य सूची (Fees Pending List)</h3>
-      <button type="button" class="wa-close" onclick="closeDueWhatsappModal()">&times;</button>
-    </div>
-
-    <div style="font-size:12px;color:#aaa;margin-bottom:10px;">
-      यहाँ केवल वही सदस्य दिख रहे हैं जिनकी फीस बकाया (Pending) है। एक क्लिक में WhatsApp संदेश भेजें:
-    </div>
-
-    <div class="wa-fg">
-      <input type="text" class="wa-fc" id="waSearchPendingInput" placeholder="🔍 बकाया सदस्य खोजें (नाम या मोबाइल)..." oninput="renderDuePendingList()">
-    </div>
-
-    <div id="waPendingListContainer" style="max-height:65vh;overflow-y:auto;"></div>
-  </div>
 </div>
 
 <script>
@@ -258,249 +210,71 @@ function doLogout() {
       }
     });
   }
+
+  // Auto unlock if already admin
+  (async function(){
+    try {
+      if (typeof bfcIsAdmin === "function" && await bfcIsAdmin()) {
+        setStaff(true);
+      }
+    } catch(e){}
+  })();
 })();
 
-var monthNamesHi = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/* ========== AUTO PENDING FEATURE ========== */
+(function autoMarkPending() {
+  try {
+    const KEYS = ["5BFC_MEMBERS", "bbf_master_records_v4"];
+    let records = null;
 
-function formatReadableDate(d) {
-  var day = d.getDate();
-  var mon = monthNamesHi[d.getMonth()];
-  var yr = d.getFullYear();
-  return day + " " + mon + " " + yr;
-}
-
-function calculateDueDetails(joinDateStr, dueType) {
-  if (!joinDateStr) return null;
-  var join = new Date(joinDateStr + "T00:00:00");
-  if (isNaN(join.getTime())) return null;
-
-  var today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  var isAdmissionPending = (dueType === "admission");
-  var daysLate = 0;
-  var expireFormatted = "";
-
-  if (isAdmissionPending) {
-    // Count late days directly from joining date!
-    var diffMs = today.getTime() - join.getTime();
-    daysLate = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-    expireFormatted = formatReadableDate(join) + " (एडमिशन तिथि)";
-  } else {
-    // Monthly renewal late
-    var expire = new Date(join);
-    expire.setMonth(expire.getMonth() + 1);
-    while (expire < today) {
-      var nextCycle = new Date(expire);
-      nextCycle.setMonth(nextCycle.getMonth() + 1);
-      if (nextCycle <= today) {
-        expire = nextCycle;
-      } else {
+    for (const key of KEYS) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) {
+        records = parsed;
         break;
       }
     }
-    var diffMs = today.getTime() - expire.getTime();
-    daysLate = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
-    expireFormatted = formatReadableDate(expire);
-  }
+    if (!records || !records.length) return;
 
-  return {
-    joinDateFormatted: formatReadableDate(join),
-    expireDateFormatted: expireFormatted,
-    daysLate: daysLate,
-    isAdmissionPending: isAdmissionPending
-  };
-}
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let changed = 0;
 
-function buildProfessionalDueMessage(name, dueInfo, attendedDays) {
-  var memName = name ? name.trim() : "प्रिय सदस्य";
-  var lateStr = dueInfo && dueInfo.daysLate > 0 ? dueInfo.daysLate + " दिन" : "कुछ दिन";
-  var attendTxt = attendedDays && Number(attendedDays) > 0 ? "\nआप इस दौरान " + Number(attendedDays) + " दिन जिम आकर वर्कआउट भी कर चुके हैं।" : "";
+    records.forEach(m => {
+      if (!m) return;
+      const isPaid = (m.status === "Paid" || m.status === "Full Paid" || m.fees === "Paid" || m.manualStatus === "Paid");
+      if (!isPaid) return; // already pending
 
-  if (dueInfo && dueInfo.isAdmissionPending) {
-    return (
-      "नमस्ते " + memName + " जी,\n\n" +
-      "5 Brother's Fitness Club में आपके एडमिशन की तिथि " + dueInfo.joinDateFormatted + " थी। आपके एडमिशन के समय की फीस अभी तक जमा नहीं हुई है और आज " + lateStr + " से यह फीस बकाया चल रही है।" + attendTxt + "\n\n" +
-      "जिम नियमानुसार एडमिशन के पहले दिन ही फीस जमा करनी अनिवार्य होती है (चाहे आप 1 दिन आएं या पूरे 30 दिन)। कृपया आज ही जिम आकर अथवा ऑनलाइन माध्यम से अपनी बकाया फीस जमा करवाएं ताकि आपकी सदस्यता नियमित रहे।\n\n" +
-      "धन्यवाद,\n" +
-      "5 Brother's Fitness Club\n" +
-      "उमराव खेड़ा, अकरमपुर, उन्नाव\n" +
-      "📞 9990954574"
-    );
-  }
+      const baseStr = m.lastPaid || m.joinDate || m.date || "";
+      if (!baseStr) return;
+      const baseDate = new Date(baseStr);
+      if (isNaN(baseDate.getTime())) return;
 
-  var expireStr = dueInfo ? dueInfo.expireDateFormatted : "निर्धारित तिथि";
-  return (
-    "नमस्ते " + memName + " जी,\n\n" +
-    "यह 5 Brother's Fitness Club की ओर से एक आवश्यक सूचना है:\n" +
-    "आपकी जिम मेंबरशिप " + expireStr + " को समाप्त हो चुकी है। आपकी सदस्यता पर पिछले " + lateStr + " से फीस बकाया है।" + attendTxt + "\n\n" +
-    "जिम नियमानुसार आप 1 दिन आएं या पूरे 30 दिन, मासिक फीस समय पर देय होती है। वर्कआउट सुचारू रखने के लिए कृपया ऑनर से संपर्क कर जल्द से जल्द बकाया फीस जमा करें।\n\n" +
-    "धन्यवाद,\n" +
-    "5 Brother's Fitness Club\n" +
-    "उमराव खेड़ा, अकरमपुर, उन्नाव\n" +
-    "📞 9990954574"
-  );
-}
+      const nextDue = new Date(baseDate);
+      nextDue.setDate(nextDue.getDate() + 30);
+      nextDue.setHours(0, 0, 0, 0);
 
-function updateDueCalculation() {
-  var name = document.getElementById("waMemberName").value.trim();
-  var joinDateVal = document.getElementById("waJoinDate").value;
-  var dueType = document.getElementById("waDueType").value;
-  var attended = document.getElementById("waDaysAttended").value;
-  var summaryBox = document.getElementById("waCalcSummary");
-
-  var dueInfo = calculateDueDetails(joinDateVal, dueType);
-  if (dueInfo) {
-    var lateText = dueInfo.isAdmissionPending
-      ? "<span style='color:#ff6666'>" + dueInfo.daysLate + " दिन से एडमिशन फीस बकाया (Joining Day से)</span>"
-      : (dueInfo.daysLate > 0 ? "<span style='color:#ff6666'>" + dueInfo.daysLate + " दिन से रिन्यूअल फीस लेट है</span>" : "<span style='color:#00ff66'>वर्तमान में फीस समय पर है</span>");
-
-    summaryBox.innerHTML =
-      "<b>ज्वाइनिंग तिथि:</b> " + dueInfo.joinDateFormatted +
-      " | <b>देय तिथि:</b> " + dueInfo.expireDateFormatted +
-      "<br><b>बकाया स्थिति:</b> " + lateText;
-  } else {
-    summaryBox.textContent = "📅 ज्वाइनिंग डेट चुनें ताकि लेट दिन अपने आप काउंट हो सकें।";
-  }
-
-  document.getElementById("waMessageText").value = buildProfessionalDueMessage(name, dueInfo, attended);
-}
-
-function populateSavedMembers() {
-  var sel = document.getElementById("waMemberSelect");
-  sel.innerHTML = '<option value="">-- सदस्य चुनें या मैन्युअल भरें --</option>';
-  try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
-    members.forEach(function (m, idx) {
-      var opt = document.createElement("option");
-      opt.value = String(idx);
-      var st = (m.fees === "Paid" || m.status === "Paid" || m.feeStatus === "Paid") ? " [Paid]" : " [Unpaid]";
-      var jTxt = m.joinDate ? " (" + m.joinDate + ")" : "";
-      opt.textContent = (m.name || "Member") + (m.phone ? " - " + m.phone : "") + jTxt + st;
-      sel.appendChild(opt);
-    });
-  } catch (e) {}
-}
-
-function fillSelectedMember() {
-  var idx = document.getElementById("waMemberSelect").value;
-  if (idx === "") return;
-  try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
-    var m = members[Number(idx)];
-    if (m) {
-      document.getElementById("waMemberName").value = m.name || "";
-      document.getElementById("waMemberPhone").value = (m.phone || "").replace(/\D/g, "");
-      if (m.joinDate) {
-        document.getElementById("waJoinDate").value = m.joinDate;
-      }
-      if (m.daysAttended) {
-        document.getElementById("waDaysAttended").value = m.daysAttended;
-      }
-      if (m.admissionPending || m.dueType === "admission") {
-        document.getElementById("waDueType").value = "admission";
-      } else {
-        document.getElementById("waDueType").value = "renewal";
-      }
-      updateStatusPillUI(m.fees === "Paid" || m.status === "Paid" || m.feeStatus === "Paid");
-      updateDueCalculation();
-    }
-  } catch (e) {}
-}
-
-function updateStatusPillUI(isPaid) {
-  var pPaid = document.getElementById("pillPaid");
-  var pUnpaid = document.getElementById("pillUnpaid");
-  if (isPaid) {
-    pPaid.classList.add("active-paid");
-    pUnpaid.classList.remove("active-unpaid");
-  } else {
-    pPaid.classList.remove("active-paid");
-    pUnpaid.classList.add("active-unpaid");
-  }
-}
-
-// UNIVERSAL SYNC FUNCTION FOR ATTENDANCE AND ALL STORAGE KEYS
-function setMemberStatusGlobal(status) {
-  var phone = document.getElementById("waMemberPhone").value.replace(/\D/g, "");
-  var name = document.getElementById("waMemberName").value.trim().toLowerCase();
-  var isPaid = (status === "Paid");
-
-  // 1. Update 5BFC_MEMBERS
-  try {
-    var members = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]");
-    members.forEach(function (m) {
-      var mPhone = (m.phone || "").replace(/\D/g, "");
-      var mName = (m.name || "").trim().toLowerCase();
-      if ((phone && mPhone === phone) || (name && mName === name)) {
-        m.fees = isPaid ? "Paid" : "Unpaid";
-        m.status = isPaid ? "Paid" : "Unpaid";
-        m.feeStatus = isPaid ? "Paid" : "Unpaid";
-        m.feesStatus = isPaid ? "Paid" : "Unpaid";
-        m.admissionPending = !isPaid;
-        m.isDue = !isPaid;
-        if (isPaid) {
-          m.lastPaidDate = new Date().toISOString().slice(0, 10);
-        }
+      if (today > nextDue) {
+        m.status = "Pending";
+        m.manualStatus = "Pending";
+        m.fees = "Due";
+        m.dueFee = Number(m.totalFee || m.amount || m.fee || 500);
+        m.paidFee = 0;
+        changed++;
       }
     });
-    localStorage.setItem("5BFC_MEMBERS", JSON.stringify(members));
-  } catch (e) {}
 
-  // 2. Update BFC_FEES_CACHE or pending list keys used across portals
-  try {
-    var pendingArr = JSON.parse(localStorage.getItem("5BFC_PENDING_FEES") || "[]");
-    if (isPaid) {
-      pendingArr = pendingArr.filter(function (p) {
-        var pPhone = (p.phone || "").replace(/\D/g, "");
-        var pName = (p.name || "").trim().toLowerCase();
-        return !(pPhone === phone || pName === name);
-      });
+    if (changed > 0) {
+      localStorage.setItem("5BFC_MEMBERS", JSON.stringify(records));
+      localStorage.setItem("bbf_master_records_v4", JSON.stringify(records));
+      console.log("✅ Auto Pending: " + changed + " members updated");
     }
-    localStorage.setItem("5BFC_PENDING_FEES", JSON.stringify(pendingArr));
-  } catch (e) {}
-
-  // 3. Mark in universal attendance status sync map
-  try {
-    var syncMap = JSON.parse(localStorage.getItem("5BFC_ATTENDANCE_FEE_OVERRIDE") || "{}");
-    if (phone) syncMap[phone] = isPaid ? "Paid" : "Unpaid";
-    if (name) syncMap[name] = isPaid ? "Paid" : "Unpaid";
-    localStorage.setItem("5BFC_ATTENDANCE_FEE_OVERRIDE", JSON.stringify(syncMap));
-  } catch (e) {}
-
-  updateStatusPillUI(isPaid);
-  populateSavedMembers();
-  alert(isPaid ? "✅ Fees Status: 'Paid' सेट हो गया! अब Attendance व हर पोर्टल में Paid दिखेगा।" : "❌ Fees Status: 'Unpaid' सेट हो गया! अब Attendance व बाक़ी जगह बकाया/Pending दिखेगा।");
-}
-
-function openDueWhatsappModal() {
-  populateSavedMembers();
-  if (!document.getElementById("waJoinDate").value) {
-    document.getElementById("waJoinDate").value = new Date().toISOString().slice(0, 10);
+  } catch (e) {
+    console.warn("Auto pending error:", e);
   }
-  updateDueCalculation();
-  document.getElementById("waDueModal").classList.add("open");
-}
-
-function closeDueWhatsappModal() {
-  document.getElementById("waDueModal").classList.remove("open");
-}
-
-function sendDueWhatsappMessage() {
-  var rawPhone = document.getElementById("waMemberPhone").value.replace(/\D/g, "");
-  if (rawPhone.length < 10) {
-    alert("कृपया सही 10 अंकों का WhatsApp नंबर दर्ज करें।");
-    return;
-  }
-  var phoneWithCode = rawPhone.length === 10 ? "91" + rawPhone : rawPhone;
-  var msg = document.getElementById("waMessageText").value.trim();
-  if (!msg) {
-    updateDueCalculation();
-    msg = document.getElementById("waMessageText").value.trim();
-  }
-  var url = "https://wa.me/" + phoneWithCode + "?text=" + encodeURIComponent(msg);
-  window.open(url, "_blank", "noopener,noreferrer");
-}
+})();
 </script>
 </body>
 </html>
