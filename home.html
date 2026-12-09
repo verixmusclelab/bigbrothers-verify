@@ -36,6 +36,8 @@
     .card-store { background: rgba(22, 22, 22, 0.95); border: 2px solid #00d2ff; color: #fff; }
     .card-diet { background: rgba(22, 22, 22, 0.95); border: 2px solid #ff9900; color: #fff; }
     .card-orders { background: rgba(22, 22, 22, 0.95); border: 2px solid #9933ff; color: #fff; }
+    .card-danger { background: rgba(22, 22, 22, 0.95); border: 2px solid #ff3333; color: #fff; }
+    .card-tools { background: rgba(22, 22, 22, 0.95); border: 2px solid #22d3ee; color: #fff; }
     .card-left { display: flex; align-items: center; gap: 16px; text-align: left; }
     .card-icon { font-size: 30px; line-height: 1; }
     .card-name { font-size: 18px; font-weight: 800; }
@@ -44,11 +46,14 @@
     .card-store .card-name { color: #00d2ff; }
     .card-diet .card-name { color: #ff9900; }
     .card-orders .card-name { color: #9933ff; }
+    .card-danger .card-name { color: #ff5555; }
+    .card-tools .card-name { color: #22d3ee; }
     .card-desc { font-size: 13px; margin-top: 3px; font-weight: 600; opacity: 0.92; }
     .card-admission .card-desc { color: #222; }
-    .card-fees .card-desc, .card-store .card-desc, .card-diet .card-desc, .card-orders .card-desc { color: #bbb; }
+    .card-fees .card-desc, .card-store .card-desc, .card-diet .card-desc, .card-orders .card-desc, .card-danger .card-desc, .card-tools .card-desc { color: #bbb; }
     .arrow-icon { font-size: 22px; font-weight: 900; }
     .footer-note { margin-top: 24px; font-size: 12px; color: #aaa; }
+    .section-label { font-size: 13px; font-weight: 700; color: #666; margin: 18px 0 10px; text-align: left; text-transform: uppercase; letter-spacing: 1px; }
   </style>
 </head>
 <body>
@@ -63,6 +68,7 @@
     <div class="select-label">कृपया अपनी सेवा चुनें (Select Portal)</div>
 
     <div class="btn-list">
+
       <!-- 1. Admission Form Portal -->
       <a href="admission.html" class="nav-card card-admission">
         <div class="card-left">
@@ -81,13 +87,25 @@
           <span class="card-icon">💳</span>
           <div>
             <div class="card-name">मासिक फीस काउंटर</div>
-            <div class="card-desc">Renewal, Late Fees &amp; Due Slips</div>
+            <div class="card-desc">Renewal, Late Fees &amp; Due slips</div>
           </div>
         </div>
         <span class="arrow-icon">➔</span>
       </a>
 
-      <!-- 3. Members & Reminders (New) -->
+      <!-- 3. Fees Baaki (Paid + Remove) -->
+      <a href="fees-baaki.html" class="nav-card card-danger">
+        <div class="card-left">
+          <span class="card-icon">💰</span>
+          <div>
+            <div class="card-name">Fees Baaki (Paid + Remove)</div>
+            <div class="card-desc">Pending list • Paid mark • Permanent Remove</div>
+          </div>
+        </div>
+        <span class="arrow-icon">➔</span>
+      </a>
+
+      <!-- 4. Members & Reminders -->
       <a href="master.html" class="nav-card card-store">
         <div class="card-left">
           <span class="card-icon">📋</span>
@@ -99,7 +117,30 @@
         <span class="arrow-icon">➔</span>
       </a>
 
-      <!-- 4. Health & Diet Chart (New) -->
+      <!-- 5. Bulk Tools -->
+      <a href="bulk-remove.html" class="nav-card card-tools">
+        <div class="card-left">
+          <span class="card-icon">🗑️</span>
+          <div>
+            <div class="card-name">Bulk Remove Members</div>
+            <div class="card-desc">Multiple members permanent delete</div>
+          </div>
+        </div>
+        <span class="arrow-icon">➔</span>
+      </a>
+
+      <a href="bulk-export.html" class="nav-card card-tools">
+        <div class="card-left">
+          <span class="card-icon">📥</span>
+          <div>
+            <div class="card-name">Bulk Export CSV</div>
+            <div class="card-desc">Selected / All members Excel export</div>
+          </div>
+        </div>
+        <span class="arrow-icon">➔</span>
+      </a>
+
+      <!-- 6. Health & Diet Chart -->
       <a href="health-diet.html" class="nav-card card-diet">
         <div class="card-left">
           <span class="card-icon">🥗</span>
@@ -111,7 +152,7 @@
         <span class="arrow-icon">➔</span>
       </a>
 
-      <!-- 5. Diet Orders Approval (New) -->
+      <!-- 7. Diet Orders Approval -->
       <a href="diet-admin.html" class="nav-card card-orders">
         <div class="card-left">
           <span class="card-icon">🧾</span>
@@ -123,7 +164,7 @@
         <span class="arrow-icon">➔</span>
       </a>
 
-      <!-- 6. Supplement Store Portal -->
+      <!-- 8. Supplement Store Portal -->
       <a href="store.html" class="nav-card card-store">
         <div class="card-left">
           <span class="card-icon">💊</span>
@@ -134,36 +175,115 @@
         </div>
         <span class="arrow-icon">➔</span>
       </a>
-    </div>
 
-    <!-- 7. Simple Supplier Hisaab -->
-<a href="simple-supplier.html" class="nav-card card-store">
-  <div class="card-left">
-    <span class="card-icon">📦</span>
-    <div>
-      <div class="card-name">Simple Supplier Hisaab</div>
-      <div class="card-desc">Manual Bill + Bakaya + Payment</div>
-    </div>
-  </div>
-  <span class="arrow-icon">➔</span>
-</a>
+      <!-- 9. Simple Supplier Hisaab -->
+      <a href="simple-supplier.html" class="nav-card card-store">
+        <div class="card-left">
+          <span class="card-icon">📦</span>
+          <div>
+            <div class="card-name">Simple Supplier Hisaab</div>
+            <div class="card-desc">Manual Bill + Bakaya + Payment</div>
+          </div>
+        </div>
+        <span class="arrow-icon">➔</span>
+      </a>
 
-    <!-- Monthly Collection -->
-<a href="monthly-collection.html" class="nav-card card-fees">
-  <div class="card-left">
-    <span class="card-icon">📊</span>
-    <div>
-      <div class="card-name">Monthly Collection</div>
-      <div class="card-desc">Admission + Fees + Supplement + Graph</div>
+      <!-- 10. Monthly Collection -->
+      <a href="monthly-collection.html" class="nav-card card-fees">
+        <div class="card-left">
+          <span class="card-icon">📊</span>
+          <div>
+            <div class="card-name">Monthly Collection</div>
+            <div class="card-desc">Admission + Fees + Supplement + Graph</div>
+          </div>
+        </div>
+        <span class="arrow-icon">➔</span>
+      </a>
+
     </div>
-  </div>
-  <span class="arrow-icon">➔</span>
-</a>
 
     <div class="footer-note">
       &copy; 5 Brother's Fitness Club | Umrao Kheda, Unnao
     </div>
   </div>
+
+  <!-- ========== AUTO PENDING SCRIPT ========== -->
+  <script>
+  /**
+   * Auto Pending Feature
+   * - Jo member ka mahina pura ho gaya hai
+   * - Aur uska status Paid nahi hai
+   * - Usse automatically Pending bana do
+   */
+  (function autoMarkPending() {
+    try {
+      const KEYS = ["5BFC_MEMBERS", "bbf_master_records_v4"];
+      let records = null;
+
+      // Primary list load
+      for (const key of KEYS) {
+        const raw = localStorage.getItem(key);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) {
+          records = parsed;
+          break;
+        }
+      }
+
+      if (!records || !records.length) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let changed = 0;
+
+      records.forEach(m => {
+        if (!m) return;
+
+        // Already pending → skip
+        const isAlreadyPending = !(
+          m.status === "Paid" || m.status === "Full Paid" ||
+          m.fees === "Paid" || m.manualStatus === "Paid"
+        );
+        if (isAlreadyPending) return;
+
+        // Join date se next due date nikaalo
+        const joinStr = m.joinDate || m.date || m.lastPaid || "";
+        if (!joinStr) return;
+
+        const joinDate = new Date(joinStr);
+        if (isNaN(joinDate.getTime())) return;
+
+        // Next due = join date + 30 days (or lastPaid + 30)
+        const baseDate = m.lastPaid ? new Date(m.lastPaid) : joinDate;
+        if (isNaN(baseDate.getTime())) return;
+
+        const nextDue = new Date(baseDate);
+        nextDue.setDate(nextDue.getDate() + 30);
+        nextDue.setHours(0, 0, 0, 0);
+
+        // Agar aaj nextDue se aage nikal gaya → Pending bana do
+        if (today > nextDue) {
+          m.status = "Pending";
+          m.manualStatus = "Pending";
+          m.fees = "Due";
+          m.dueFee = Number(m.totalFee || m.amount || m.fee || 500);
+          m.paidFee = 0;
+          changed++;
+        }
+      });
+
+      if (changed > 0) {
+        // Save back
+        localStorage.setItem("5BFC_MEMBERS", JSON.stringify(records));
+        localStorage.setItem("bbf_master_records_v4", JSON.stringify(records));
+        console.log("✅ Auto Pending: " + changed + " members updated");
+      }
+    } catch (e) {
+      console.warn("Auto pending error:", e);
+    }
+  })();
+  </script>
 
 </body>
 </html>
