@@ -2409,6 +2409,11 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
   }
 
   async function openSearchKiosk() {
+    try {
+      if (!cachedMembersList || !cachedMembersList.length) {
+        cachedMembersList = readLocalMembersQuick();
+      }
+    } catch (e) {}
     try { await maybeShowPermGate(); } catch(e) {}
     document.getElementById("kioskHeroBox").style.display = "none";
     document.getElementById("searchAreaWrapper").style.display = "block";
@@ -2608,24 +2613,54 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     dropdown.innerHTML = html;
   }
 
+  function readLocalMembersQuick() {
+    var pool = [];
+    ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions"].forEach(function (k) {
+      try {
+        var arr = JSON.parse(localStorage.getItem(k) || "[]");
+        if (Array.isArray(arr)) pool = pool.concat(arr);
+      } catch (e) {}
+    });
+    var map = new Map();
+    pool.forEach(function (m, idx) {
+      if (!m || !m.name) return;
+      if (m.activeInGym === false) return;
+      var key = String(m.phone || m.id || ("m_" + idx)).trim();
+      if (!key) return;
+      map.set(key, Object.assign({}, map.get(key) || {}, m));
+    });
+    var out = Array.from(map.values());
+    try { return __dedupeMembers(out); } catch (e) { return out; }
+  }
+
   var __searchSeq = 0;
   async function executeUniversalSearch() {
     const input = document.getElementById("memberFilterInput");
-    const query = input.value.trim().toLowerCase();
+    const query = (input.value || "").trim().toLowerCase();
     const dropdown = document.getElementById("searchDropdownNode");
     const seq = ++__searchSeq;
 
     if (!query) { dropdown.style.display = "none"; return; }
     dropdown.style.display = "block";
 
-    // 1) Turant: jo members pehle se memory me hain unhi me abhi dhundo
-    if (cachedMembersList && cachedMembersList.length) renderSearchResults(cachedMembersList, query);
-    else dropdown.innerHTML = `<div style="color:#ffcc00; font-size:11px; text-align:center; padding:6px;">खोज रहे हैं...</div>`;
+    // Instant local + cached search (zero wait)
+    var baseList = (cachedMembersList && cachedMembersList.length) ? cachedMembersList : readLocalMembersQuick();
+    if (baseList && baseList.length) {
+      cachedMembersList = baseList;
+      renderSearchResults(baseList, query);
+    } else {
+      dropdown.innerHTML = `<div style="color:#ff6666; font-size:11px; text-align:center; padding:8px;">कोई सदस्य नहीं मिला (Local/Cloud list खाली है)।</div>`;
+    }
 
-    // 2) Peeche se fresh data la ke dobara dhundo (agar tab tak query badli nahi)
+    // Background cloud refresh with short timeout so UI never freezes
     try {
-      const fresh = await fetchStoredMembers();
-      if (seq === __searchSeq || input.value.trim().toLowerCase() === query) renderSearchResults(fresh, query);
+      const fresh = await Promise.race([
+        fetchStoredMembers(),
+        new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 2500); })
+      ]);
+      if (fresh && fresh.length && (seq === __searchSeq || (input.value || "").trim().toLowerCase() === query)) {
+        renderSearchResults(fresh, query);
+      }
     } catch (e) {}
   }
 
@@ -3771,7 +3806,13 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     // 📸 poori selfie Telegram par (peeche chalta hai, attendance nahi rokta)
     try {
       bfcSendSelfie({ img: fullSelfie, name: currentlyLoadedMember.name || "", phone: String(currentlyLoadedMember.phone || ""),
-        date: todayISO, time: timeStr });
+        date: todayISO, time: timeStr }).then(function (tgOk) {
+        try {
+          if (!tgOk && LAST_TG_DIAG) {
+            console.warn("Telegram alert status:", LAST_TG_DIAG);
+          }
+        } catch (x) {}
+      });
     } catch (e) { console.warn(e); }
 
     // verify read-back
