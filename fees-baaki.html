@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>5BFC — Fees Baaki (Paid + Remove)</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="auth-gate.js" data-mode="ondemand"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#080808;color:#fff;padding:12px;max-width:560px;margin:0 auto;min-height:100vh}
+a.home{display:inline-block;background:#ffcc00;color:#000;text-decoration:none;font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px;margin-bottom:12px}
+h1{color:#ffcc00;font-size:18px;text-align:center;margin:8px 0 14px}
+.search{width:100%;background:#181818;border:1.5px solid #444;color:#fff;padding:10px;border-radius:8px;font-size:14px;margin-bottom:12px}
+.mem{background:#141414;border:1.5px solid #333;border-left:4px solid #ff9900;border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px}
+.mem.paid{border-left-color:#00ff66}
+.mem b{font-size:14px}
+.muted{color:#888;font-size:11px}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.btn-paid{background:#00ff66;color:#000;border:0;border-radius:6px;padding:7px 12px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-remove{background:#ff3333;color:#fff;border:0;border-radius:6px;padding:7px 12px;font-weight:800;font-size:12px;cursor:pointer}
+.btn-wa{background:#25d366;color:#000;border:0;border-radius:6px;padding:7px 12px;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.empty{text-align:center;color:#666;padding:30px 10px;font-size:13px}
+.info{background:rgba(255,153,0,.1);border:1px solid #ff9900;border-radius:8px;padding:10px;font-size:12px;color:#ffcc80;margin-bottom:12px;line-height:1.45}
+.count{text-align:center;color:#aaa;font-size:12px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:#111;border:1px solid #333;border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffcc00}
+.stat span{font-size:11px;color:#888}
+#status{font-size:12px;color:#22d3ee;text-align:center;margin:8px 0;min-height:18px}
+</style>
+</head>
+<body>
+<a class="home" href="app.html">⬅ Home</a>
+<h1>💰 Fees Baaki — Paid + Remove</h1>
+
+<div class="info">
+  ✅ Yahan se aap <b>Paid mark</b> kar sakte ho ya <b>Permanent Remove</b> kar sakte ho.<br>
+  Paid mark karne pe member Fees Baaki list se hat jayega.
+</div>
+
+<div class="stats">
+  <div class="stat"><b id="kpiPending">0</b><span>Pending Members</span></div>
+  <div class="stat"><b id="kpiAmount">₹0</b><span>Total Bakaya</span></div>
+</div>
+
+<input class="search" id="q" type="search" placeholder="नाम या मोबाइल से खोजें..." oninput="render()">
+<div class="count" id="cnt">0 pending</div>
+<div id="status"></div>
+<div id="list"></div>
+
+<script>
+const LS_KEYS = ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions", "bbf_members_v1"];
+
+function lsGet() {
+  try {
+    const primary = localStorage.getItem("5BFC_MEMBERS");
+    const legacy = localStorage.getItem("bbf_master_records_v4");
+    const parsedPrimary = primary ? JSON.parse(primary) : null;
+    const parsedLegacy = legacy ? JSON.parse(legacy) : null;
+    if (Array.isArray(parsedPrimary) && parsedPrimary.length) return parsedPrimary;
+    if (Array.isArray(parsedLegacy)) return parsedLegacy;
+    if (Array.isArray(parsedPrimary)) return parsedPrimary;
+    return [];
+  } catch (e) { return []; }
+}
+
+function lsSave(records) {
+  localStorage.setItem("5BFC_MEMBERS", JSON.stringify(records));
+  localStorage.setItem("bbf_master_records_v4", JSON.stringify(records));
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function isPaid(m) {
+  return m.status === "Full Paid" || m.status === "Paid" || 
+         m.fees === "Paid" || m.manualStatus === "Paid";
+}
+
+function getPending() {
+  return lsGet().filter(m => !isPaid(m));
+}
+
+function render() {
+  const q = (document.getElementById("q").value || "").toLowerCase().trim();
+  let all = getPending();
+
+  if (q) {
+    all = all.filter(m => {
+      const n = (m.name || "").toLowerCase();
+      const p = String(m.phone || "");
+      return n.includes(q) || p.includes(q);
+    });
+  }
+
+  const totalDue = all.reduce((s, m) => s + Number(m.dueFee || m.totalFee || m.amount || 0), 0);
+  document.getElementById("kpiPending").textContent = all.length;
+  document.getElementById("kpiAmount").textContent = "₹" + totalDue.toLocaleString("en-IN");
+  document.getElementById("cnt").textContent = all.length + " pending member" + (all.length !== 1 ? "s" : "");
+
+  if (!all.length) {
+    document.getElementById("list").innerHTML = '<div class="empty">🎉 Koi fees baaki nahi hai</div>';
+    return;
+  }
+
+  document.getElementById("list").innerHTML = all.map((m, idx) => {
+    const id = m.id != null ? m.id : ("idx_" + idx);
+    const due = Number(m.dueFee || m.totalFee || m.amount || 0);
+    const phone = String(m.phone || "").replace(/\D/g, "").slice(-10);
+    return `
+      <div class="mem" id="row_${esc(String(id))}">
+        <b>${esc(m.name || "—")}</b>
+        <div class="muted">
+          📞 ${esc(m.phone || "")} · 
+          Join: ${esc(m.joinDate || m.date || "—")} · 
+          Plan: ${esc(m.plan || "General")}
+        </div>
+        <div style="margin-top:4px;color:#ff9900;font-weight:700;">₹${due} Bakaya</div>
+        <div class="row">
+          <button class="btn-paid" onclick="markPaid('${esc(String(id))}', '${esc(m.name || "")}')">✅ Paid</button>
+          <button class="btn-remove" onclick="removeMember('${esc(String(id))}', '${esc(m.name || "")}', '${esc(phone)}')">🗑️ Remove</button>
+          ${phone.length === 10 ? `<a class="btn-wa" href="https://wa.me/91${phone}?text=${encodeURIComponent("Namaste " + (m.name||"") + " ji,\\n\\n5 Brother's Fitness Club se suchna:\\nAapki gym fees ₹" + due + " bakaya hai.\\n\\nKripya jald se jald jama kar dein.\\n\\nDhanyavad!")}">📲 WhatsApp</a>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function markPaid(id, name) {
+  if (!confirm(`"${name}" ki fees RECEIVED mark karni hai?\n\nYe Fees Baaki list se hat jayega.`)) return;
+
+  let records = lsGet();
+  let found = false;
+
+  records = records.map(m => {
+    if (String(m.id) === String(id) || (m.name && m.name === name)) {
+      found = true;
+      m.status = "Paid";
+      m.manualStatus = "Paid";
+      m.fees = "Paid";
+      m.paidFee = m.totalFee || m.amount || m.paidFee || 0;
+      m.dueFee = 0;
+      m.lastPaid = new Date().toISOString().slice(0, 10);
+      m.amount = m.paidFee;
+    }
+    return m;
+  });
+
+  if (!found) {
+    alert("Record nahi mila!");
+    return;
+  }
+
+  lsSave(records);
+
+  // Firebase update
+  try {
+    if (typeof firebase !== "undefined" && firebase.apps.length) {
+      const db = firebase.firestore();
+      if (id && !String(id).startsWith("idx_")) {
+        await db.collection("members").doc(String(id)).set({
+          status: "Paid",
+          manualStatus: "Paid",
+          fees: "Paid",
+          dueFee: 0,
+          lastPaid: new Date().toISOString().slice(0, 10)
+        }, { merge: true });
+      }
+    }
+  } catch (e) {
+    console.warn("Firebase paid update:", e);
+  }
+
+  document.getElementById("status").textContent = `✅ ${name} → Paid mark ho gaya`;
+  setTimeout(() => { document.getElementById("status").textContent = ""; }, 3000);
+  render();
+}
+
+async function removeMember(id, name, phone) {
+  if (!confirm(`⚠️ "${name}" ko PERMANENTLY remove karna hai?\n\nYe saari lists + Firebase se delete ho jayega.`)) return;
+
+  // LocalStorage clean
+  LS_KEYS.forEach(key => {
+    try {
+      let data = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(data)) data = data.members || [];
+      data = data.filter(m => {
+        if (!m) return false;
+        const mId = String(m.id || "");
+        const mPhone = String(m.phone || "").replace(/\D/g, "").slice(-10);
+        if (id && !String(id).startsWith("idx_") && mId === String(id)) return false;
+        if (phone && mPhone === phone) return false;
+        return true;
+      });
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch (e) {}
+  });
+
+  // Firebase delete
+  try {
+    if (typeof firebase !== "undefined" && firebase.apps.length) {
+      const db = firebase.firestore();
+      if (id && !String(id).startsWith("idx_")) {
+        await db.collection("members").doc(String(id)).delete().catch(() => {});
+        await db.collection("gym_members").doc(String(id)).delete().catch(() => {});
+      }
+      if (phone) {
+        const snap = await db.collection("members").where("phone", "==", phone).get();
+        snap.forEach(doc => doc.ref.delete());
+      }
+    }
+  } catch (e) {
+    console.warn("Firebase remove:", e);
+  }
+
+  document.getElementById("status").textContent = `🗑️ ${name} permanently remove ho gaya`;
+  setTimeout(() => { document.getElementById("status").textContent = ""; }, 3000);
+  render();
+}
+
+// Firebase init
+try {
+  if (typeof firebase !== "undefined" && !firebase.apps.length) {
+    firebase.initializeApp({
+      apiKey: "AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",
+      authDomain: "brother-s-fitness-club.firebaseapp.com",
+      projectId: "brother-s-fitness-club",
+      storageBucket: "brother-s-fitness-club.firebasestorage.app",
+      messagingSenderId: "781489019006",
+      appId: "1:781489019006:web:4a230698f2195e7208202f"
+    });
+  }
+} catch (e) {}
+
+// Auth + Start
+(async function () {
+  let ok = false;
+  try {
+    if (typeof bfcIsAdmin === "function") {
+      ok = await bfcIsAdmin();
+      if (!ok && typeof bfcLogin === "function") ok = await bfcLogin();
+    } else {
+      ok = (prompt("Admin PIN:") === "5555");
+    }
+  } catch (e) {}
+
+  if (ok) {
+    render();
+  } else {
+    document.body.innerHTML = `
+      <div style="text-align:center;padding:60px 20px;color:#ffcc00;">
+        <div style="font-size:40px;margin-bottom:12px;">🔒</div>
+        <h2>Admin Login Zaroori Hai</h2>
+        <a href="app.html" style="display:inline-block;margin-top:20px;background:#ffcc00;color:#000;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;">⬅ Home</a>
+      </div>`;
+  }
+})();
+</script>
+</body>
+</html>
