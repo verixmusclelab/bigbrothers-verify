@@ -21,7 +21,7 @@
 */
 (function () {
   var PIN_LEN = 5;                 // <-- 4 ya 5: sirf yeh ek number badlo
-  var K_ADMIN = "bfc_admin_on_v1"; // ek baar PIN sahi -> is phone par Admin hamesha open (Logout dabane par hi band)
+  var SESSION_MS = 30 * 60 * 1000; // Admin 30 min ke baad apne aap band
   var K_PIN = "bfc_pin_v1", K_FAIL = "bfc_pin_fail_v1";
   var unlockedUntil = 0;
 
@@ -126,11 +126,9 @@
     return true;
   }
 
-  function persisted() { return lsGet(K_ADMIN) === 1; }
-  window.bfcIsPersisted = persisted;
-  window.bfcIsAdmin = async function () { return Date.now() < unlockedUntil || persisted(); };
+  window.bfcIsAdmin = async function () { return Date.now() < unlockedUntil; };
 
-  window.bfcLogout = async function () { unlockedUntil = 0; try { localStorage.removeItem(K_ADMIN); } catch (e) {} return true; };
+  window.bfcLogout = async function () { unlockedUntil = 0; return true; };
   // Admin menu ke andar "PIN badlo" button isse chalta hai (purana PIN poochta hai)
   window.bfcSetPin = async function () {
     var done = await setPinFlow();
@@ -139,7 +137,7 @@
   };
 
   window.bfcLogin = async function () {
-    if (Date.now() < unlockedUntil || persisted()) return true;
+    if (Date.now() < unlockedUntil) return true;
     if (!(window.crypto && crypto.subtle)) return msgScreen("Is browser me secure PIN nahi chal sakta (https chahiye).");
     var wantSetup = /(^|[#&])setpin\b/.test(location.hash);
     var rec = lsGet(K_PIN);
@@ -158,8 +156,7 @@
     if (left > 0) return msgScreen("🔒 Bahut galat koshish. " + Math.ceil(left / 60000) + " minute baad phir try karo.");
     var ok = await keypad({ title: "Admin PIN", sub: rec.len + " अंक का PIN डालो", len: rec.len || PIN_LEN, onDone: function (p) { return checkPin(p, rec); } });
     if (!ok) { var l2 = lockLeftMs(); if (l2 > 0) msgScreen("🔒 3 galat koshish — " + Math.ceil(l2 / 60000) + " minute ke liye band."); return false; }
-    unlockedUntil = Date.now() + 365 * 24 * 3600 * 1000;
-    lsSet(K_ADMIN, 1);
+    unlockedUntil = Date.now() + SESSION_MS;
     return true;
   };
 })();
@@ -1011,7 +1008,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
         batch: () => ({ set: () => {}, update: () => {}, delete: () => {}, commit: async () => {} })
       };
 
-  // Admin = sirf Firebase email+password login (PIN/code nahi). ek baar login = is phone par hamesha ON (Admin Logout dabane par hi band).
+  // Admin = sirf Firebase email+password login (PIN/code nahi). 30 min kaam na ho to apne aap logout.
   let isAdminUnlocked = false;
   let __adminRelockTimer = null;
   function applyAdminVisibility() {
@@ -1025,7 +1022,12 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
   function setAdminUnlocked() {
     isAdminUnlocked = true;
     applyAdminVisibility();
-    clearTimeout(__adminRelockTimer);   // auto-logout nahi — sirf "Admin Logout" button se band hoga
+    clearTimeout(__adminRelockTimer);
+    __adminRelockTimer = setTimeout(function () {
+      isAdminUnlocked = false;
+      applyAdminVisibility();
+      try { if (typeof bfcLogout === "function") bfcLogout(); } catch (e) {}
+    }, 30 * 60 * 1000);
   }
   function keepAdminAlive() { if (isAdminUnlocked) setAdminUnlocked(); }
   // ============ 📸 SELFIE → TELEGRAM (free, hamesha ke liye, phone me bhi save ho sakti hai) + chhoti thumbnail ============
@@ -1225,13 +1227,12 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
         "📅 " + (job.date || "") + "  ⏰ " + (job.time || "") + "\n" +
         "✅ Verified Selfie Status: Present";
 
-      var PLAIN_TG = false;
       async function trySendWithToken(activeTok) {
         if (job.img && String(job.img).indexOf("data:image") === 0) {
           const fd = new FormData();
           fd.append("chat_id", SELFIE_TG_CHAT);
           fd.append("caption", captionText);
-          if (!PLAIN_TG) fd.append("parse_mode", "Markdown");
+          fd.append("parse_mode", "Markdown");
           fd.append("photo", bfcDataUrlToBlob(job.img), "attendance_selfie.jpg");
           const r = await fetch("https://api.telegram.org/bot" + activeTok + "/sendPhoto", { method: "POST", body: fd, signal: ctl.signal });
           const j = await r.json().catch(function () { return null; });
@@ -1250,7 +1251,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
           body: JSON.stringify({
             chat_id: SELFIE_TG_CHAT,
             text: captionText,
-            parse_mode: PLAIN_TG ? undefined : "Markdown"
+            parse_mode: "Markdown"
           }),
           signal: ctl.signal
         });
@@ -1267,10 +1268,6 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
       }
 
       let res = await trySendWithToken(tok);
-      if (!res.ok && res.code === 400 && /parse|entit/i.test(res.desc || "")) {
-        PLAIN_TG = true;
-        res = await trySendWithToken(tok);
-      }
       if (!res.ok && res.code === 401) {
         try {
           if (localStorage.getItem("5bfc_tg_ok") === tok) localStorage.removeItem("5bfc_tg_ok");
@@ -1458,11 +1455,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
   // Ek hi jagah ka Paid/Pending test (search, card, list sab yahi use karenge)
   function feeIsPaid(m) {
     if (!m) return false;
-    try { return window.OMFeeEngine.evaluateMemberFee(m).isPaid; }
-    catch (e) {   // om-fee-engine.js na mile to bhi app na ruke
-      var ms = String(m.manualStatus || m.status || "Paid").toLowerCase();
-      return ms.indexOf("paid") >= 0 && ms.indexOf("unpaid") < 0;
-    }
+    return window.OMFeeEngine.evaluateMemberFee(m).isPaid;
   }
 
   async function updateCardLastPaidDate(newDateVal) {
@@ -1710,13 +1703,55 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     await Promise.all(todo.map(function(iso){ return loadAttendanceMapForDate(iso).then(function(){ __cloudDayLoaded[iso]=true; }).catch(function(){}); }));
     return monthAttendCount(m);
   }
+  function sinceJoinAttendCount(m){
+    if (!m) return monthAttendCount(m);
+    var t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var start = feeParseDate(m.joinDate) || feeParseDate(m.lastPaid) || new Date(t.getFullYear(), t.getMonth(), 1);
+    start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    if (start > today) return 0;
+    var n = 0, cur = new Date(start);
+    while (cur <= today) {
+      var iso = cur.getFullYear() + "-" + __pad2(cur.getMonth() + 1) + "-" + __pad2(cur.getDate());
+      if (isMemberPresentInMap(fetchAttendanceMapForDate(iso), m)) n++;
+      cur.setDate(cur.getDate() + 1);
+    }
+    return n;
+  }
+
+  async function sinceJoinAttendCountFresh(m){
+    if (!m) return 0;
+    var t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    var start = feeParseDate(m.joinDate) || feeParseDate(m.lastPaid) || new Date(t.getFullYear(), t.getMonth(), 1);
+    start = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    if (start > today) return 0;
+    var isos = [], cur = new Date(start);
+    while (cur <= today) {
+      isos.push(cur.getFullYear() + "-" + __pad2(cur.getMonth() + 1) + "-" + __pad2(cur.getDate()));
+      cur.setDate(cur.getDate() + 1);
+    }
+    var todo = isos.filter(function(iso){ return !__cloudDayLoaded[iso]; });
+    await Promise.all(todo.map(function(iso){ return loadAttendanceMapForDate(iso).then(function(){ __cloudDayLoaded[iso]=true; }).catch(function(){}); }));
+    return sinceJoinAttendCount(m);
+  }
+
   function monthCountText(n){ return "📅 इस महीने अब तक <b>"+n+" दिन</b> आ चुके हैं"; }
+  function joinTotalText(n, m){
+    var jTxt = (m && m.joinDate) ? (" (" + formatDateToDDMMYYYY(m.joinDate) + " से)") : "";
+    return "🏋️ कुल उपस्थित दिन" + jTxt + ": <b>" + n + " दिन</b>";
+  }
   function paintMonthCount(m, ids){
-    var first = monthAttendCount(m);
-    ids.forEach(function(id){ var el=document.getElementById(id); if (el) el.innerHTML = monthCountText(first); });
-    monthAttendCountFresh(m).then(function(n){
+    var firstM = monthAttendCount(m);
+    var firstJ = sinceJoinAttendCount(m);
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if (el) el.innerHTML = monthCountText(firstM) + " · " + joinTotalText(firstJ, m);
+    });
+    Promise.all([monthAttendCountFresh(m), sinceJoinAttendCountFresh(m)]).then(function(res){
       if (currentlyLoadedMember && String(currentlyLoadedMember.id)!==String(m.id)) return;
-      ids.forEach(function(id){ var el=document.getElementById(id); if (el) el.innerHTML = monthCountText(n); });
+      ids.forEach(function(id){
+        var el=document.getElementById(id);
+        if (el) el.innerHTML = monthCountText(res[0]) + " · " + joinTotalText(res[1], m);
+      });
     }).catch(function(){});
   }
 
@@ -2258,11 +2293,24 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
       return { locOk: false, camOk: false };
     }
 
-    // LOCATION + CAMERA — dono popup ek saath (ek ke baad ek wait nahi)
-    var locP = askLocationPermissionOnly().then(function (r) { locOk = r.ok; locState = r.state; });
-    var camP = requestCameraPermissionOnly();
-    await locP;
-    var camRes = await camP;
+    // LOCATION
+    try {
+      await new Promise(function (resolve) {
+        if (!navigator.geolocation) { resolve(false); return; }
+        navigator.geolocation.getCurrentPosition(
+          function () { locOk = true; locState = "granted"; resolve(true); },
+          function (err) {
+            locOk = false;
+            locState = (err && err.code === 1) ? "denied" : "prompt";
+            resolve(false);
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      });
+    } catch (e) { locOk = false; }
+
+    // CAMERA (front only)
+    var camRes = await requestCameraPermissionOnly();
     camOk = !!camRes.ok;
     camState = camRes.state === "granted" ? "granted" : (camRes.state === "denied" ? "denied" : camRes.state);
 
@@ -2344,20 +2392,6 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     }
   }
 
-  // Sirf location ki permission maangta hai (native popup). return {ok, state}
-  function askLocationPermissionOnly() {
-    return new Promise(function (resolve) {
-      if (!navigator.geolocation) { resolve({ ok: false, state: "unsupported" }); return; }
-      var done = false;
-      var t = setTimeout(function () { if (!done) { done = true; resolve({ ok: false, state: "prompt" }); } }, 20000);
-      navigator.geolocation.getCurrentPosition(
-        function () { if (!done) { done = true; clearTimeout(t); try { localStorage.setItem("5bfc_loc_ok", "1"); } catch (e) {} resolve({ ok: true, state: "granted" }); } },
-        function (err) { if (!done) { done = true; clearTimeout(t); resolve({ ok: false, state: (err && err.code === 1) ? "denied" : "prompt" }); } },
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
-      );
-    });
-  }
-
   async function maybeShowPermGate() {
     const o = document.getElementById("permGateOverlay");
     // insecure / content:// — gate dikhao with clear message
@@ -2377,16 +2411,13 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
         setPermStatusUI(st.loc === "granted", false, st.loc, st.cam);
         return false;
       }
-      // pehli baar / unknown — seedha phone ke native popup (Camera + Location ek saath).
-      // Member bas "Allow" dabaye. Gate sirf tab dikhta hai jab Camera Block ho.
-      var needLoc = st.loc === "prompt" || st.loc === "unknown";
-      if ((needPrompt && !savedOk) || needLoc) {
-        var camJob = (needPrompt && !savedOk) ? requestCameraPermissionOnly() : Promise.resolve({ ok: true, state: "granted" });
-        var locJob = needLoc ? askLocationPermissionOnly() : Promise.resolve({ ok: true, state: "granted" });
-        var r = await camJob, lr = await locJob;
+      // pehli baar / unknown — soft auto-request (popup tabhi jab browser maange)
+      if (needPrompt && !savedOk) {
+        // gate mat dikhao pehle — background me try; fail par gate
+        var r = await requestCameraPermissionOnly();
         if (!r.ok && (r.state === "denied" || r.state === "insecure")) {
           if (o) o.style.display = "block";
-          setPermStatusUI(!!lr.ok, false, lr.state, r.state === "denied" ? "denied" : "prompt");
+          setPermStatusUI(false, false, st.loc, r.state === "denied" ? "denied" : "prompt");
           return false;
         }
       }
@@ -2635,6 +2666,15 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     });
     window.__lastSearchMatches = matches.slice();
     dropdown.innerHTML = html;
+    dropdown.querySelectorAll(".search-result-item").forEach(function (rowEl, idx) {
+      var item = matches[idx];
+      if (!item) return;
+      rowEl.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        loadSingleMemberKioskCard(item.id != null ? item.id : item.phone);
+      });
+    });
   }
 
   function readLocalMembersQuick() {
@@ -2731,16 +2771,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     toggleBatchDirectList();
   }
 
-  var __lastLoadKey = "", __lastLoadAt = 0, __autoCamTimer = null;
   async function loadSingleMemberKioskCard(memberId) {
-    try { return await __loadCardImpl(memberId); }
-    catch (e) { alert("⚠️ Load error: " + ((e && e.message) || e)); }
-  }
-  async function __loadCardImpl(memberId) {
-    // ek tap = ek load (inline onclick + listener dono chalte the -> camera 2 baar toggle hota tha)
-    var __k = String(memberId == null ? "" : memberId).trim(), __now = Date.now();
-    if (__k === __lastLoadKey && (__now - __lastLoadAt) < 900) return;
-    __lastLoadKey = __k; __lastLoadAt = __now;
     try { var __lb = document.getElementById("batchDirectListBox"); if (__lb && __lb.style.display === "block" && __listReturn) { __cameFromList = true; __listScrollTop = window.scrollY || document.documentElement.scrollTop || 0; } } catch (e) {}
     var targetId = String(memberId == null ? "" : memberId).trim();
     var targetPh = normPhone(targetId);
@@ -2806,11 +2837,10 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
 
     document.getElementById("cardPlanText").innerText = `${m.plan || 'General Fitness'}`;
     document.getElementById("cardJoinDate").innerText = formatDateToDDMMYYYY(m.joinDate);
-    var __ev;
-    try { __ev = window.OMFeeEngine.evaluateMemberFee(m); } catch (e) { __ev = { nextDueDMY: "—", lastPaidISO: "" }; }
+    var __ev = window.OMFeeEngine.evaluateMemberFee(m);
     document.getElementById("cardLastPaidDisplay").innerText = __ev.nextDueDMY !== "—" ? __ev.nextDueDMY : formatDateToDDMMYYYY(baseLastPaid);
     var __lpInp = document.getElementById("cardLastPaidInput");
-    if (__lpInp) __lpInp.value = __ev.lastPaidISO || getLocalDateISO(new Date());
+    if (__lpInp) __lpInp.value = __ev.lastPaidISO || window.OMFeeEngine.todayISO();
 
     const promiseBox = document.getElementById("cardPromiseDateBox");
     const promiseValSpan = document.getElementById("cardPromiseDateVal");
@@ -2849,9 +2879,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
 
     // Auto Face Attendance: naam load hote hi (agar aaj present nahi) seedha camera + 3 sec me auto selfie
     if (!isPresent) {
-      if (__autoCamTimer) clearTimeout(__autoCamTimer);
-      __autoCamTimer = setTimeout(function () {
-        __autoCamTimer = null;
+      setTimeout(function () {
         if (currentlyLoadedMember && String(currentlyLoadedMember.id) === String(m.id)) {
           // already camera open / capturing to avoid double
           if (document.getElementById("cameraBackdropModal")?.classList.contains("show")) return;
@@ -2927,6 +2955,25 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     // - pehli baar: vaada tareekh + Owner/Customer WhatsApp zaroori
     // - vaada active (date aane se pehle): sirf bada message, dobara date nahi maange
     // - afterPromise=true (WA se wapas): seedha selfie
+    function isMembershipExpiringTomorrow(mem) {
+      try {
+        if (!mem) return false;
+        var exp = memberExpiryDate(mem);
+        if (!exp) return false;
+        var n = new Date();
+        var today0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+        var exp0 = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate());
+        var diffDays = Math.round((exp0 - today0) / 86400000);
+        return diffDays === 1;
+      } catch (e) { return false; }
+    }
+    var expiringTomorrow = isMembershipExpiringTomorrow(m);
+    window.__attExpTomorrowFlag = !!expiringTomorrow;
+    if (expiringTomorrow && afterPromise !== true && !window["__tomWarnShown_" + m.id + "_" + todayISOStr]) {
+      window["__tomWarnShown_" + m.id + "_" + todayISOStr] = true;
+      alert("⚠️ Aapka Gym Memberships Kal khtm ho rahi hai Kripa Kal Fees jama kara de");
+    }
+
     const feesDue = attFeeDue(m);
     window.__attFeesDueFlag = !!feesDue;
     if (feesDue && afterPromise !== true) {
@@ -3672,7 +3719,20 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     try {
       paintMonthCount(candidate, ["modalMonthCount"]);
       var __dw = document.getElementById("modalDueWarn"), __dh = dueWarnHTML(candidate);
+      var __tomMsg = "";
+      try {
+        var __ex = memberExpiryDate(candidate);
+        if (__ex) {
+          var __n = new Date();
+          var __t0 = new Date(__n.getFullYear(), __n.getMonth(), __n.getDate());
+          var __e0 = new Date(__ex.getFullYear(), __ex.getMonth(), __ex.getDate());
+          if (Math.round((__e0 - __t0) / 86400000) === 1) {
+            __tomMsg = '<div style="font-size:15px;font-weight:900;color:#ffcc00;margin-bottom:6px;">⚠️ Aapka Gym Memberships Kal khtm ho rahi hai Kripa Kal Fees jama kara de</div>';
+          }
+        }
+      } catch (e) {}
       if (attFeeDue(candidate)) __dh = feeRuleBigHTML(candidate) + (__dh ? '<div style="font-size:13px;font-weight:bold;margin-top:8px;">' + __dh + '</div>' : "");
+      if (__tomMsg) __dh = __tomMsg + (__dh || "");
       var __yz = payZoneOf(candidate) === "yellow" && !attFeeDue(candidate);
       __dw.style.background = __yz ? "rgba(255,204,0,0.14)" : "rgba(255,51,51,0.15)";
       __dw.style.borderColor = __yz ? "#ffcc00" : "#ff4444";
@@ -4751,9 +4811,8 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
         ? '<span style="background:#3a2600;color:#ffb347;border:1px solid #ffb347;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:bold;">🛠 Admin ne lagayi</span>'
         : '<span style="background:#0d2614;color:#00ff66;border:1px solid #00ff66;border-radius:10px;padding:2px 8px;font-size:10px;font-weight:bold;">🤳 Member ne khud lagayi</span>';
       var tm = by === "admin" ? "" : (rec.time ? " · " + esc(rec.time) : "");
-      var rmk = (by === "admin" && rec.remark) ? '<div style="font-size:10.5px;color:#ffd9a0;padding:0 0 6px;border-bottom:1px solid #333;">📝 ' + esc(rec.remark) + '</div>' : "";
-      rows += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;' + (rmk ? '' : 'border-bottom:1px solid #333;') + 'font-size:11px;color:#ddd;">' +
-              '<span>' + __pad2(d) + "-" + __pad2(month + 1) + "-" + year + tm + '</span>' + tag + '</div>' + rmk;
+      rows += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #333;font-size:11px;color:#ddd;">' +
+              '<span>' + __pad2(d) + "-" + __pad2(month + 1) + "-" + year + tm + '</span>' + tag + '</div>';
     }
     box.innerHTML =
       '<div style="font-size:11px;font-weight:bold;color:var(--gold);margin:10px 0 4px;">📋 ' + esc(member.name || "") + ' — is mahine ki attendance: ' + (nM + nA) + ' din (Member ' + nM + ' · Admin ' + nA + ')</div>' +
@@ -4831,7 +4890,8 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
           <button type="button" onclick="closeMemberAttView()" style="background:#333;color:#ccc;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;">✕</button>
         </div>
         <div style="font-size:15px;font-weight:900;color:#ffcc00;">${esc(m.name || "")}</div>
-        <div style="font-size:11px;color:#999;margin-bottom:8px;">${esc(mkPh(m.phone))}</div>
+        <div style="font-size:11px;color:#999;margin-bottom:6px;">${esc(mkPh(m.phone))}${m.joinDate ? ' · Joining: <b style="color:#ffcc00;">' + esc(formatDateToDDMMYYYY(m.joinDate)) + '</b>' : ''}</div>
+        <div id="vwSinceJoinTotal" style="background:#0d2614;border:1.5px solid #00ff66;color:#00ff66;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;font-weight:900;text-align:center;">⏳ Joining date se total present days gin rahe hain...</div>
         <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px;">
           <button type="button" onclick="vwNav(-1)" style="background:#333;color:#ffcc00;border:1px solid #ffcc00;border-radius:6px;padding:4px 10px;font-weight:900;cursor:pointer;">◀</button>
           <div id="vwTitle" style="color:#ffcc00;font-weight:bold;min-width:120px;text-align:center;"></div>
@@ -4860,7 +4920,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     const pretty = iso.split("-").reverse().join("-");
     const msg = rec ? ("📅 " + pretty + "\n" + (v.m.name || "") + " ki ADMIN wali attendance HATA dein?")
                     : ("📅 " + pretty + "\n" + (v.m.name || "") + " ko ADMIN se PRESENT lagayein?");
-    if (rec && !confirm(msg)) return;   // lagane par remark popup khud confirm hai
+    if (!confirm(msg)) return;
     keepAdminAlive();
     window.__calView = { m: v.m, y: v.y, mo: v.mo };
     await toggleCalendarDay(v.m.id, iso);
@@ -4903,6 +4963,12 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     grid.innerHTML = html;
     document.getElementById("vwCounter").innerText = "Is mahine: " + (nM + nA) + " din (Member " + nM + " · Admin " + nA + ")" + (noCloud ? "" : " ⏳ cloud se check ho raha hai...");
     try { paintMemberAttendanceList(v.m, v.y, v.mo, "vwList"); } catch (e) { console.error(e); }
+    var joinEl = document.getElementById("vwSinceJoinTotal");
+    if (joinEl) {
+      var quickJoin = sinceJoinAttendCount(v.m);
+      var jLabel = v.m.joinDate ? ("Joining (" + formatDateToDDMMYYYY(v.m.joinDate) + ") se Total Present: ") : "Total Present Days: ";
+      joinEl.innerHTML = "📅 " + jLabel + "<span style='font-size:16px;color:#fff;'>" + quickJoin + " दिन</span>";
+    }
     if (!noCloud) {
       const tok = (window.__vwTok = (window.__vwTok || 0) + 1);
       const t = new Date();
@@ -4910,6 +4976,13 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
       const jobs = [];
       for (let d = 1; d <= last; d++) jobs.push(loadAttendanceMapForDate(v.y + "-" + __pad2(v.mo + 1) + "-" + __pad2(d)).catch(function () { return null; }));
       Promise.all(jobs).then(function () { if (tok === window.__vwTok) renderViewCal(true); });
+      sinceJoinAttendCountFresh(v.m).then(function (freshJoin) {
+        var el2 = document.getElementById("vwSinceJoinTotal");
+        if (el2 && window.__vw && String(window.__vw.m.id) === String(v.m.id)) {
+          var lbl2 = v.m.joinDate ? ("Joining (" + formatDateToDDMMYYYY(v.m.joinDate) + ") se Total Present: ") : "Total Present Days: ";
+          el2.innerHTML = "📅 " + lbl2 + "<span style='font-size:16px;color:#fff;'>" + freshJoin + " दिन</span>";
+        }
+      }).catch(function () {});
     }
   }
 
@@ -4924,21 +4997,12 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
   }
 
   window.onload = () => {
-    try { if (typeof bfcIsPersisted === "function" && bfcIsPersisted()) setAdminUnlocked(); else applyAdminVisibility(); } catch (e) {}
+    try { applyAdminVisibility(); } catch (e) {}
     try { bfcPruneAttendancePhotos(3); setTimeout(bfcFlushDriveQueue, 4000); } catch (e) {}
     runLiveSystemClock();
     setInterval(runLiveSystemClock, 1000);
     updateSmartBackLabel();
     maybeShowPermGate();
-    (function () {
-      var once = function () {
-        document.removeEventListener("touchstart", once, true);
-        document.removeEventListener("click", once, true);
-        try { maybeShowPermGate(); } catch (e) {}
-      };
-      document.addEventListener("touchstart", once, true);
-      document.addEventListener("click", once, true);
-    })();
     try {
       const iso = getLocalDateISO(new Date());
       loadAttendanceMapForDate(iso)
@@ -5041,42 +5105,6 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     renderAttendanceCalendar(v.m, d.getFullYear(), d.getMonth());
   }
 
-  // Admin attendance lagate waqt remark poochho (popup). return: string (remark, khali bhi ho sakta) ya null = cancel
-  function askAdminRemark(memberName, dateISO) {
-    return new Promise(function (resolve) {
-      var old = document.getElementById("adminRemarkModal"); if (old) old.remove();
-      var el = document.createElement("div");
-      el.id = "adminRemarkModal";
-      el.style.cssText = "position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
-      var pretty = String(dateISO || "").split("-").reverse().join("-");
-      var DEF = "Aaye the lekin attendance lagana bhul gaye";
-      var opts = [DEF, "Phone / camera / internet ki dikkat thi", "Bina selfie ke chale gaye"];
-      var chips = opts.map(function (t, i) {
-        return '<button type="button" data-i="' + i + '" style="display:block;width:100%;text-align:left;background:#1c1c1c;border:1px solid #444;color:#eee;border-radius:8px;padding:9px 10px;margin-bottom:6px;font-size:12px;cursor:pointer;">' + __esc(t) + '</button>';
-      }).join("");
-      el.innerHTML =
-        '<div style="background:#111;border:2px solid #ffb347;border-radius:14px;max-width:420px;width:100%;padding:16px;color:#fff;">' +
-          '<div style="font-size:15px;font-weight:900;color:#ffb347;margin-bottom:2px;">🛠 Admin se Present lagayein</div>' +
-          '<div style="font-size:12px;color:#ccc;margin-bottom:10px;"><b>' + __esc(memberName || "") + '</b> · 📅 ' + __esc(pretty) + '</div>' +
-          '<div style="font-size:11px;color:#ffcc00;font-weight:bold;margin-bottom:6px;">📝 Remark (kyun lagayi) — chuno ya khud likho:</div>' +
-          chips +
-          '<textarea id="adminRemarkTxt" rows="2" style="width:100%;box-sizing:border-box;background:#000;border:1.5px solid #ffb347;color:#fff;border-radius:8px;padding:8px;font-size:12px;margin:4px 0 10px;resize:none;">' + __esc(DEF) + '</textarea>' +
-          '<div style="display:flex;gap:8px;">' +
-            '<button type="button" id="arCancel" style="flex:1;background:#222;color:#bbb;border:1px solid #444;border-radius:8px;padding:11px;font-weight:bold;cursor:pointer;">Cancel</button>' +
-            '<button type="button" id="arNo" style="flex:1;background:#2a2a2a;color:#ddd;border:1px solid #666;border-radius:8px;padding:11px;font-weight:bold;cursor:pointer;">Bina remark</button>' +
-            '<button type="button" id="arOk" style="flex:1.4;background:#ffb347;color:#000;border:0;border-radius:8px;padding:11px;font-weight:900;cursor:pointer;">✔ Present lagao</button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(el);
-      var ta = el.querySelector("#adminRemarkTxt");
-      el.querySelectorAll("button[data-i]").forEach(function (b) { b.onclick = function () { ta.value = opts[+b.getAttribute("data-i")]; }; });
-      function done(v) { el.remove(); resolve(v); }
-      el.querySelector("#arCancel").onclick = function () { done(null); };
-      el.querySelector("#arNo").onclick = function () { done(""); };
-      el.querySelector("#arOk").onclick = function () { done(String(ta.value || "").replace(/[<>]/g, "").trim().slice(0, 140)); };
-    });
-  }
-
   async function toggleCalendarDay(memberId, dateISO) {
     // Turant respond: local data se toggle + screen update, cloud peeche se
     const v = window.__calView || {};
@@ -5087,11 +5115,6 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     const twins = (m && m.__twins) ? m.__twins.map(String) : [];
     const ids = [String(memberId)].concat(twins);
     const wasPresent = m ? isMemberPresentInMap(dayMap, m) : !!(dayMap[memberId] && dayMap[memberId].isReal);
-    let remark = "";
-    if (!wasPresent) {
-      remark = await askAdminRemark(m ? m.name : "", dateISO);
-      if (remark === null) return;   // admin ne cancel kiya — attendance nahi lagi
-    }
     let del = [], payload = null;
     if (wasPresent) {
       Object.keys(dayMap).forEach(function (k) {
@@ -5101,7 +5124,7 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
       });
       del.forEach(function (k) { delete dayMap[k]; });
     } else {
-      const entry = { time: "Manual Admin", fullStamp: "📅 " + dateISO + " | ⏰ Manual", photo: "", by: "admin", statusMsg: "Attendance Admin ने लगाई है", remark: remark, isReal: true, name: m ? m.name : "", phone: m ? m.phone : "" };
+      const entry = { time: "Manual Admin", fullStamp: "📅 " + dateISO + " | ⏰ Manual", photo: "", by: "admin", statusMsg: "Attendance Admin ने लगाई है", isReal: true, name: m ? m.name : "", phone: m ? m.phone : "" };
       payload = {};
       ids.forEach(function (id, i) { const e = i === 0 ? entry : Object.assign({}, entry, { aliasOf: String(memberId) }); dayMap[id] = e; payload[id] = e; });
       if (pk.length === 10) { const pe = Object.assign({}, entry, { aliasOf: String(memberId) }); dayMap["phone:" + pk] = pe; payload["phone:" + pk] = pe; }

@@ -7,6 +7,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="om-fee-engine.js"></script>
 <style>
 :root {
   --bg: #070B14;
@@ -114,41 +115,18 @@ body {
 }
 .due-alert-line.bad { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px dashed #EF4444; }
 .due-alert-line.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px dashed #22C55E; }
-
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .btn-act {
-  padding: 11px 8px; border-radius: 10px; font-size: 12px; font-weight: 800;
+  padding: 11px 9px; border-radius: 10px; font-size: 12px; font-weight: 800;
   cursor: pointer; border: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 8px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  transition: transform 0.15s ease, box-shadow 0.2s ease; box-shadow: 0 3px 10px rgba(0,0,0,0.35);
 }
 .btn-act:active { transform: scale(0.97); }
-.btn-pay {
-  background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #ffffff;
-  border: 1px solid rgba(16, 185, 129, 0.4); box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
-}
-.btn-pay:hover { filter: brightness(1.1); box-shadow: 0 0 14px rgba(16, 185, 129, 0.45); }
-.btn-late {
-  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color: #000000; font-weight: 900;
-  border: 1px solid rgba(245, 158, 11, 0.5); box-shadow: 0 2px 10px rgba(245, 158, 11, 0.25);
-}
-.btn-late:hover { filter: brightness(1.1); box-shadow: 0 0 14px rgba(245, 158, 11, 0.45); }
-.btn-unpaid {
-  background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%); color: #ffffff;
-  border: 1px solid rgba(239, 68, 68, 0.4); box-shadow: 0 2px 10px rgba(239, 68, 68, 0.25);
-}
-.btn-unpaid:hover { filter: brightness(1.1); box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); }
-.btn-wa {
-  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); color: #ffffff; text-decoration: none; font-weight: 800;
-  border: 1px solid rgba(37, 211, 102, 0.4); box-shadow: 0 2px 10px rgba(37, 211, 102, 0.25);
-}
-.btn-wa:hover { filter: brightness(1.1); box-shadow: 0 0 14px rgba(37, 211, 102, 0.45); }
-.btn-del {
-  grid-column: 1 / -1; background: rgba(239, 68, 68, 0.12); color: #fca5a5;
-  border: 1.5px solid rgba(239, 68, 68, 0.35); border-radius: 9px; padding: 9px 12px;
-  font-size: 11.5px; font-weight: 800; margin-top: 2px;
-}
-.btn-del:hover { background: rgba(239, 68, 68, 0.22); border-color: #EF4444; }
-
+.btn-pay { background: linear-gradient(135deg, #22C55E, #15803D); color: #ffffff; border: 1px solid rgba(74,222,128,0.45); }
+.btn-late { background: linear-gradient(135deg, #FBBF24, #D97706); color: #090d16; font-weight: 900; border: 1px solid rgba(253,224,71,0.5); }
+.btn-unpaid { background: linear-gradient(135deg, #EF4444, #B91C1C); color: #ffffff; border: 1px solid rgba(252,165,165,0.4); }
+.btn-wa { background: linear-gradient(135deg, #25D366, #128C7E); color: #ffffff; text-decoration: none; border: 1px solid rgba(134,239,172,0.4); }
+.btn-del { grid-column: 1 / -1; background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); padding: 9px 12px; font-size: 11.5px; }
 
 .modal-ov {
   display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
@@ -187,6 +165,15 @@ body {
   <div style="font-size:28px;margin-bottom:4px">📅</div>
   <h1 id="gymTitleHeader">FEES PENDING &amp; LATE PAYMENT REGISTER</h1>
   <p>1 से 31 तारीख अनुसार बकाया व लेट पेमेंट रसीद रजिस्टर</p>
+</div>
+
+
+<div id="dueAlertBanner" style="display:none;background:linear-gradient(135deg,rgba(239,68,68,0.18),rgba(245,158,11,0.14));border:1.5px solid #ef4444;border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+    <b style="color:#fca5a5;font-size:13px;">🔔 Fees Bakaya Notification (<span id="dueAlertCount">0</span>)</b>
+    <button type="button" id="btnNotifyAlertNow" style="background:#f59e0b;color:#000;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">🔔 Alert Popup</button>
+  </div>
+  <div id="dueAlertNames" style="font-size:12px;color:#fff;line-height:1.5;"></div>
 </div>
 
 <div class="kpi-grid">
@@ -335,56 +322,6 @@ body {
     });
   }
 
-
-  function getJoinDayAnchor(joinDateStr) {
-    if (!joinDateStr) return 1;
-    var p = String(joinDateStr).slice(0, 10).split("-");
-    return p.length === 3 ? (parseInt(p[2], 10) || 1) : 1;
-  }
-
-  function clampDateToMonth(year, monthIdx, targetDay) {
-    var maxDays = new Date(year, monthIdx + 1, 0).getDate();
-    var day = Math.min(targetDay, maxDays);
-    return String(year).padStart(4, '0') + '-' + String(monthIdx + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-  }
-
-  /*
-   * Hamesha Joining Date ke din (Day) par hi deya tarik (Due Date) rahegi.
-   * Udaaharan: Agar kisi ne 5 Dec ko join kiya, bhale hi payment 10 ya 12 Dec ko kare,
-   * agle cycle ki deya tarik HAMESHA 5 Jan hi hogi (day hamesha 5 hi rahega).
-   * Agar 1 Nov ko join kiya aur payment 28 Nov ko kiya, tab bhi deya tarik 1 Dec / 1 Jan hogi (day hamesha 1 hi rahega).
-   */
-  function calcNextDueDate(joinDateStr, lastPaidStr, planMonths) {
-    var today = todayISO();
-    if (!joinDateStr) joinDateStr = lastPaidStr || today;
-    var step = Math.max(1, parseInt(planMonths, 10) || 1);
-    var targetDay = getJoinDayAnchor(joinDateStr);
-
-    var p = joinDateStr.slice(0, 10).split('-').map(Number);
-    var jYear = p[0], jMonth = p[1] - 1;
-
-    // Anchor strictly to join day, cycle forward past lastPaid
-    var refDateStr = lastPaidStr || joinDateStr;
-    var refP = refDateStr.slice(0, 10).split('-').map(Number);
-    var refDate = new Date(refP[0], refP[1] - 1, refP[2]);
-
-    var cycle = 1;
-    var nextDue = clampDateToMonth(jYear, jMonth + cycle * step, targetDay);
-    // Buffer of 2 days so paying 1-2 days before due date correctly advances to next cycle
-    var limit = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + 2);
-
-    while (cycle < 1200) {
-      var curDueParts = nextDue.split('-').map(Number);
-      var curDueDate = new Date(curDueParts[0], curDueParts[1] - 1, curDueParts[2]);
-      if (curDueDate > limit) {
-        break;
-      }
-      cycle++;
-      nextDue = clampDateToMonth(jYear, jMonth + cycle * step, targetDay);
-    }
-    return nextDue;
-  }
-
   function shiftMonthsISO(dateStr, deltaMonths) {
     if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
     var parts = dateStr.split("-").map(Number);
@@ -397,32 +334,14 @@ body {
     return String(ty).padStart(4, "0") + "-" + String(tm + 1).padStart(2, "0") + "-" + String(clampedDay).padStart(2, "0");
   }
 
-
-    function analyzeMemberDue(m) {
-    var today = todayISO();
-    var joinDate = m.joinDate || m.lastPaid || today;
-    var months = parseInt(m.planMonths, 10) || 1;
-    var planAmt = Number(m.amount || m.planBase || (m.type === "student" ? 300 : 500));
-
-    // Next Due Date HAMESHA joining-date ke din (Day) par hi calculate hogi
-    var nextDue = calcNextDueDate(m.joinDate, m.lastPaid, months);
-
-    var rawStatus = String(m.status || m.manualStatus || m.fees || "").trim().toLowerCase();
-    var isPaid = (rawStatus === "paid" || rawStatus === "already paid");
-    
-    // Agar due date nikal chuki hai (nextDue <= today), to payment pending maani jayegi
-    if (isPaid && nextDue && nextDue <= today) {
-      isPaid = false;
-    }
-
-    var joinDay = getJoinDayAnchor(joinDate);
-
+  function analyzeMemberDue(m) {
+    var ev = window.OMFeeEngine.evaluateMemberFee(m);
     return {
-      joinDay: joinDay,
-      joinDate: joinDate,
-      nextDue: nextDue,
-      isPaid: isPaid,
-      planAmt: planAmt
+      joinDay: ev.joinDay,
+      joinDate: m.joinDate || ev.lastPaidISO || ev.todayISO,
+      nextDue: ev.nextDueISO,
+      isPaid: ev.isPaid,
+      planAmt: ev.amount
     };
   }
 
@@ -460,38 +379,31 @@ body {
     loadAndProcessMembers();
   }
 
-    function markMemberAlreadyPaid(memberId) {
+  function markMemberAlreadyPaid(memberId) {
     var list = getAllSystemMembers();
     var idx = list.findIndex(function (x) { return String(x.id) === String(memberId); });
     if (idx < 0) return;
 
-    var m = list[idx];
-    var today = todayISO();
-    var months = parseInt(m.planMonths, 10) || 1;
-    
-    // Day hamesha joining date ka hi rahega
-    var newValidTill = calcNextDueDate(m.joinDate, today, months);
+    var chosenDate = todayISO();
+    var cardEl = document.querySelector('.member-card[data-mid="' + encodeURIComponent(String(memberId)) + '"]');
+    if (cardEl) {
+      var dateInp = cardEl.querySelector('.row-last-paid-inp');
+      if (dateInp && dateInp.value) chosenDate = dateInp.value;
+    }
 
-    m.status = "Paid";
-    m.manualStatus = "Paid";
-    m.fees = "Paid";
-    m.lastPaid = today;
-    m.validTill = newValidTill;
-    m.dueAmount = 0;
-    m.dueFee = 0;
-    m.dueV = 2;
-
+    var updated = window.OMFeeEngine.applyPaidStatus(list[idx], chosenDate);
+    list[idx] = updated;
     saveSystemMembersEverywhere(list);
 
     if (db) {
       try {
-        var clean = JSON.parse(JSON.stringify(m));
+        var clean = JSON.parse(JSON.stringify(updated));
         db.collection("members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
         db.collection("public_members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
       } catch (e) {}
     }
 
-    showToast("✅ " + m.name + " Paid mark ho gaya. Agli deya tarik: " + formatDateDMY(newValidTill));
+    showToast("✅ " + updated.name + " Paid (" + formatDateDMY(chosenDate) + ") • Next Due: " + formatDateDMY(updated.validTill));
     loadAndProcessMembers();
   }
 
@@ -562,7 +474,7 @@ body {
     }
   }
 
-    function saveLatePaymentAndReceipt() {
+  function saveLatePaymentAndReceipt() {
     if (!activeLateMemberId) return;
     var list = getAllSystemMembers();
     var idx = list.findIndex(function (x) { return String(x.id) === String(activeLateMemberId); });
@@ -573,9 +485,7 @@ body {
     var recStr = document.getElementById("lpReceiveDateInp").value || todayISO();
     var amt = Number(document.getElementById("lpAmountInp").value || m.amount || 500);
     var months = parseInt(m.planMonths, 10) || 1;
-    
-    // Day hamesha joining date ka hi rahega
-    var nextCycleDue = calcNextDueDate(m.joinDate, recStr, months);
+    var nextCycleDue = shiftMonthsISO(recStr, months);
 
     var diffDays = Math.round((new Date(recStr + "T00:00:00") - new Date(dueStr + "T00:00:00")) / 86400000);
     var lateStatusText = diffDays > 0
@@ -612,7 +522,7 @@ body {
       '<div><b>Payment Receive Date:</b> ' + formatDateDMY(recStr) + '</div>' +
       '<div style="color:#b91c1c;font-weight:900;margin:4px 0"><b>Late Status:</b> ' + lateStatusText + '</div>' +
       '<div><b>Amount Received:</b> <b style="color:#15803d">₹' + amt + '</b></div>' +
-      '<div><b>Next Due Date:</b> ' + formatDateDMY(nextCycleDue) + ' (Joining Day Fixed)</div>';
+      '<div><b>Next Due Date:</b> ' + formatDateDMY(nextCycleDue) + '</div>';
 
     showToast("✅ Payment received (" + lateStatusText + ")");
     loadAndProcessMembers();
@@ -676,6 +586,20 @@ body {
     document.getElementById("valTotalMembers").textContent = "कुल सदस्य: " + String(totalCount);
     document.getElementById("tabPendingBadge").textContent = String(pendingCount);
     document.getElementById("tabAllBadge").textContent = String(totalCount);
+    var dueMembersNow = window.OMFeeEngine.getDueMembers(cachedMembers);
+    var alertBanner = document.getElementById("dueAlertBanner");
+    if (alertBanner) {
+      if (dueMembersNow.length > 0) {
+        alertBanner.style.display = "block";
+        document.getElementById("dueAlertCount").textContent = String(dueMembersNow.length);
+        document.getElementById("dueAlertNames").innerHTML = dueMembersNow.map(function (dm) {
+          var dev = window.OMFeeEngine.evaluateMemberFee(dm);
+          return "• <b>" + dm.name + "</b> (Last Paid: " + dev.lastPaidDMY + " • Next Due: " + dev.nextDueDMY + (dev.overdueDays > 0 ? " • " + dev.overdueDays + "d late" : "") + ")";
+        }).join("<br>");
+      } else {
+        alertBanner.style.display = "none";
+      }
+    }
 
     if (!displayList.length) {
       container.innerHTML =
@@ -740,6 +664,25 @@ body {
   }
 
   function bindAllEvents() {
+    var alertBtn = document.getElementById("btnNotifyAlertNow");
+    if (alertBtn) {
+      alertBtn.addEventListener("click", function () {
+        var dueMembersNow = window.OMFeeEngine.getDueMembers(cachedMembers);
+        window.OMFeeEngine.triggerDueNotification(dueMembersNow, true);
+        if (!dueMembersNow.length) {
+          alert("✅ Kisi member ki fees bakaya nahi hai.");
+          return;
+        }
+        var lines = dueMembersNow.map(function (dm, i) {
+          var dev = window.OMFeeEngine.evaluateMemberFee(dm);
+          return (i + 1) + ". " + dm.name + " | Last Paid: " + dev.lastPaidDMY + " | Next Due: " + dev.nextDueDMY;
+        });
+        alert("🔔 Fees Bakaya List (" + dueMembersNow.length + "):
+
+" + lines.join("
+"));
+      });
+    }
     document.getElementById("btnFilterPending").addEventListener("click", function () { setFilterMode("PENDING"); });
     document.getElementById("btnFilterAll").addEventListener("click", function () { setFilterMode("ALL"); });
     document.getElementById("memberSearchBox").addEventListener("input", renderRegister);
