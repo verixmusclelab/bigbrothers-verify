@@ -35,6 +35,10 @@ h1{color:#ffcc00;font-size:18px;text-align:center;margin:8px 0 14px}
 <div id="gate">🔒 Admin login ज़रूरी है</div>
 <div id="main" style="display:none">
   <div class="warn">⚠️ <b>Remove</b> दबाते ही सदस्य <b>हर लिस्ट</b> (5BFC_MEMBERS, bbf_master_records_v4, 5bfc_admissions…) और <b>Cloud</b> से हट जाएगा, और “हटाए गए” लिस्ट में दर्ज हो जाएगा — ताकि कोई पुरानी लिस्ट या दूसरा फ़ोन उसे वापस न ला सके। पूरा डेटा Ex-Members में सुरक्षित रहता है।</div>
+  <div id="gBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#141414;border:1.5px solid #333;border-radius:8px;padding:9px 10px;margin-bottom:10px;font-size:12px">
+    <span id="gTxt" style="color:#ffbbbb">⚪ Staff login नहीं — Ex-Members backup नहीं होगा</span>
+    <button id="gBtn" class="btn" style="background:#fff;color:#000" onclick="gLogin()">🔐 Google Login</button>
+  </div>
   <div class="tabs"><button id="tA" class="on" onclick="setTab('A')">सदस्य</button><button id="tR" onclick="setTab('R')">हटाए गए</button></div>
   <input class="search" id="q" type="search" placeholder="नाम या मोबाइल से खोजें..." oninput="render()">
   <div class="count" id="cnt"></div>
@@ -67,9 +71,16 @@ async function pullRemoved(){const db=fdb();if(!db)return;try{const s=await db.c
 async function removeEverywhere(m){const k=keyOf(m),ph=p10(m.phone||m.mobile);const rec={name:m.name||"",phone:ph,id:String(m.id||""),on:today(),at:Date.now()};
   const rm=rmGet();rm[k]=rec;rmSet(rm);purgeLocal();const db=fdb();let cloudOk=!db?false:true;let why=!db?"Firebase load nahi hua":"";
   if(db){try{await db.collection("removed_members").doc(k).set(rec)}catch(e){cloudOk=false;why="removed_members: "+((e&&e.code)||e)}
-    try{await db.collection("ex_members").doc(String(m.id||ph)).set(JSON.parse(JSON.stringify(Object.assign({},m,{leftDate:rec.on,archivedAt:rec.at}))))}catch(e){}
-    for(const c of CLOUD){try{if(m.id!=null)await db.collection(c).doc(String(m.id)).delete();if(ph){
-      for(const val of [ph,Number(ph),"+91"+ph]){const q=await db.collection(c).where("phone","==",val).get();for(const d of q.docs)await d.ref.delete()}}}catch(e){if(c==="members"){cloudOk=false;why=why||("members: "+((e&&e.code)||e))}}}}
+    // pehle Ex-Members me backup; fail ho to bina poochhe cloud se mat mitao
+    let arcOk=true;try{await db.collection("ex_members").doc(String(m.id||ph)).set(JSON.parse(JSON.stringify(Object.assign({},m,{leftDate:rec.on,archivedAt:rec.at}))))}catch(e){arcOk=false}
+    if(!arcOk&&!confirm("⚠️ Ex-Members में backup नहीं हुआ (Staff Google login नहीं है)।\nफिर भी Cloud से हटाना है? (Rejoin का पुराना डेटा नहीं बचेगा)")){window.BFC_LAST_WHY="Ex-Members backup नहीं हुआ, Cloud से नहीं हटाया";return false}
+    const jobs=[];
+    // sab collections ek saath (pehle ek-ek karke ~20 baar wait hota tha)
+    for(const c of CLOUD){
+      if(m.id!=null)jobs.push(db.collection(c).doc(String(m.id)).delete().catch(e=>{if(c==="members"){cloudOk=false;why=why||("members: "+((e&&e.code)||e))}}));
+      if(ph)for(const val of [ph,Number(ph),"+91"+ph])jobs.push(db.collection(c).where("phone","==",val).get().then(q=>Promise.all(q.docs.map(d=>d.ref.delete()))).catch(()=>{}));
+    }
+    await Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,15000))]);}
   window.BFC_LAST_WHY=why;return cloudOk}
 async function undoRemove(k){const rm=rmGet();delete rm[k];rmSet(rm);const db=fdb();if(db){try{await db.collection("removed_members").doc(k).delete()}catch(e){}}}
 window.BFC={p10,today,rmGet,isRemoved,memberKeys,purgeLocal,pullRemoved,removeEverywhere,undoRemove,keyOf};
@@ -78,6 +89,17 @@ window.BFC={p10,today,rmGet,isRemoved,memberKeys,purgeLocal,pullRemoved,removeEv
 <script>
 const firebaseConfig={apiKey:"AIzaSyA9z1gXZDB3W0lJxyHV9x2vWeb0Ees7z-g",authDomain:"brother-s-fitness-club.firebaseapp.com",projectId:"brother-s-fitness-club",storageBucket:"brother-s-fitness-club.firebasestorage.app",messagingSenderId:"781489019006",appId:"1:781489019006:web:4a230698f2195e7208202f"};
 try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig)}catch(e){}
+const STAFF_EMAIL="saurabhsingh007604@gmail.com";
+function gPaint(u){const t=document.getElementById("gTxt"),b=document.getElementById("gBtn");if(!t)return;
+  const ok=u&&String(u.email||"").toLowerCase()===STAFF_EMAIL;
+  if(ok){t.style.color="#7dffa0";t.textContent="🟢 Staff: "+u.email+" — backup चालू";b.textContent="Logout";b.onclick=()=>firebase.auth().signOut()}
+  else{t.style.color="#ffbbbb";t.textContent=u?("⚠️ "+u.email+" Staff नहीं है"):"⚪ Staff login नहीं — Ex-Members backup नहीं होगा";b.textContent=u?"दूसरा Login":"🔐 Google Login";b.onclick=gLogin}}
+async function gLogin(){const a=firebase.auth(),pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:"select_account"});
+  try{if(a.currentUser)await a.signOut();await a.signInWithPopup(pv)}
+  catch(e){const c=(e&&e.code)||"";
+    if(/popup-blocked|operation-not-supported|web-storage/.test(c)){try{await a.signInWithRedirect(pv)}catch(x){alert("Login नहीं हुआ: "+((x&&x.code)||x))}}
+    else if(!/popup-closed|cancelled-popup/.test(c))alert("Login नहीं हुआ: "+c+(c==="auth/unauthorized-domain"?"\nFirebase → Authentication → Settings → Authorized domains में verixmusclelab.github.io जोड़ें":"")+(c==="auth/operation-not-allowed"?"\nFirebase → Authentication → Sign-in method में Google चालू करें":""))}}
+try{firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});firebase.auth().getRedirectResult().catch(()=>{});firebase.auth().onAuthStateChanged(gPaint)}catch(e){}
 let tab="A",ALL=[],cloudList=[];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function collect(){const map=new Map(),rm=BFC.rmGet();
@@ -97,7 +119,7 @@ function render(){const q=(document.getElementById("q").value||"").toLowerCase()
     <button class="btn del" onclick="removeOne(${ALL.indexOf(x)})">🗑️ Remove</button></div></div>`).join(""):'<div class="empty">कोई सदस्य नहीं मिला</div>';}
 async function removeOne(i){const x=ALL[i];if(!x)return;
   if(!confirm(`"${x.m.name}" (${x.m.phone||""}) को हर लिस्ट और Cloud से हटाना है?`))return;
-  const ok=await BFC.removeEverywhere(x.m);await loadCloud();collect();render();
+  const ok=await BFC.removeEverywhere(x.m);collect();render();loadCloud().then(()=>{collect();render()});
   alert(ok?"✅ हटा दिया: "+x.m.name+"\nअब ये किसी भी पेज पर वापस नहीं आएगा।":"⚠️ इस फ़ोन से हट गया, पर Cloud तक नहीं पहुँचा (इंटरनेट/लॉगिन चेक करें)। इंटरनेट आने पर फिर Remove दबाएँ।\n\nवजह: "+(window.BFC_LAST_WHY||"?"));}
 async function undo(k){if(!confirm("इसे वापस लाना है? (हटाने की रोक हटेगी, पुरानी एंट्री Ex-Members/Admission से Rejoin करें)"))return;await BFC.undoRemove(k);render()}
 async function loadCloud(){cloudList=[];try{const s=await firebase.firestore().collection("members").get();s.forEach(d=>cloudList.push(Object.assign({id:d.id},d.data())))}catch(e){}}
