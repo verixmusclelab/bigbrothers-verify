@@ -152,6 +152,17 @@ body {
   padding: 12px 20px; border-radius: 12px; font-size: 13px; font-weight: 900;
   z-index: 999999; display: none; text-align: center;
 }
+.status-pill { white-space: nowrap; }
+.m-name { word-break: break-word; }
+.btn-cancel { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+.due-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; background: linear-gradient(135deg,rgba(239,68,68,0.16),rgba(245,158,11,0.10)); border:1.5px solid rgba(239,68,68,0.6); border-radius:14px; padding:10px 12px; margin-bottom:12px; }
+.due-bar-btn { background:#f59e0b; color:#000; border:none; border-radius:9px; padding:8px 13px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap; }
+.due-row { display:flex; align-items:center; gap:8px; padding:9px 2px; border-bottom:1px solid rgba(255,255,255,0.07); }
+.due-nm { font-size:13px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.due-sub { font-size:11px; color:var(--mut); margin-top:2px; }
+.late-chip { background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid #EF4444; border-radius:999px; padding:3px 8px; font-size:10.5px; font-weight:900; white-space:nowrap; }
+.due-wa { text-decoration:none; background:#25D366; border-radius:9px; padding:6px 9px; font-size:15px; }
+.toast-msg { max-width: 92vw; }
 </style>
 </head>
 <body>
@@ -168,12 +179,12 @@ body {
 </div>
 
 
-<div id="dueAlertBanner" style="display:none;background:linear-gradient(135deg,rgba(239,68,68,0.18),rgba(245,158,11,0.14));border:1.5px solid #ef4444;border-radius:14px;padding:12px 14px;margin-bottom:12px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-    <b style="color:#fca5a5;font-size:13px;">🔔 Fees Bakaya Notification (<span id="dueAlertCount">0</span>)</b>
-    <button type="button" id="btnNotifyAlertNow" style="background:#f59e0b;color:#000;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:900;cursor:pointer;">🔔 Alert Popup</button>
+<div id="dueAlertBanner" class="due-bar" style="display:none">
+  <div style="min-width:0">
+    <b style="color:#fca5a5;font-size:13px;">🔔 <span id="dueAlertCount">0</span> सदस्यों की फीस बकाया</b>
+    <div id="dueAlertTotal" style="font-size:11px;color:#cbd5e1;margin-top:2px"></div>
   </div>
-  <div id="dueAlertNames" style="font-size:12px;color:#fff;line-height:1.5;"></div>
+  <button type="button" id="btnShowDueList" class="due-bar-btn">सूची देखें</button>
 </div>
 
 <div class="kpi-grid">
@@ -240,10 +251,35 @@ body {
   </div>
 </div>
 
+<!-- CONFIRM MODAL -->
+<div class="modal-ov" id="confirmModal">
+  <div class="modal-box" style="max-width:360px;text-align:center">
+    <div id="cfIcon" style="font-size:36px;margin-bottom:4px"></div>
+    <h3 id="cfTitle" style="color:var(--gold);font-size:16px;margin-bottom:6px"></h3>
+    <p id="cfText" style="color:#cbd5e1;font-size:12.5px;line-height:1.55;margin-bottom:14px"></p>
+    <div style="display:flex;gap:8px">
+      <button type="button" id="cfNo" class="btn-act btn-cancel" style="flex:1">रद्द करें</button>
+      <button type="button" id="cfYes" class="btn-act btn-unpaid" style="flex:1">हाँ</button>
+    </div>
+  </div>
+</div>
+
+<!-- DUE LIST MODAL -->
+<div class="modal-ov" id="dueListModal">
+  <div class="modal-box" style="max-width:480px;max-height:86vh;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:6px">
+      <h3 id="dueListTitle" style="color:var(--gold);font-size:15px">🔔 फीस बकाया</h3>
+      <button type="button" id="btnCloseDueList" style="background:none;border:none;color:#fb7185;font-size:22px;font-weight:900;cursor:pointer">&times;</button>
+    </div>
+    <div id="dueListBody" style="overflow-y:auto;-webkit-overflow-scrolling:touch"></div>
+  </div>
+</div>
+
 <div id="toastNotification" class="toast-msg"></div>
 
 <script>
 (function () {
+  "use strict";
   var firebaseConfig = {
     apiKey: "AIzaSyAHEMISEIDSzZz-m2OQT5EPyhTRF-mXqjQ",
     authDomain: "bfc-gym-215ae.firebaseapp.com",
@@ -260,29 +296,441 @@ body {
     }
   } catch (e) {}
 
+  var GYM_NAME = "5 Brother's Fitness Club";   // <- yahan apna naam badal sakte ho
+  // Attendance page jahan se members padhta/likhta hai, yahan bhi wahi (ek hi source of truth: Firestore "members")
+  var LOCAL_KEYS = ["5BFC_MEMBERS", "bbf_master_records_v4", "5bfc_admissions"];
+  var PURGE_ONLY_KEYS = ["om_erp_mem_v2"];     // purani copy — sirf delete ke waqt saaf hoti hai
+  var FEE_FIELDS = ["manualStatus", "status", "fees", "lastPaid", "nextFeeDate", "feesPromiseDate", "validTill",
+                    "dueAmount", "dueFee", "paidAmount", "lastLateDays", "pendingMarkedAt"];
+
   var currentFilter = "PENDING";
   var cachedMembers = [];
+  var cloudCache = new Map();
   var activeLateMemberId = null;
 
+  // ---------- small helpers ----------
+  function normPhone(ph) { return String(ph || "").replace(/\D/g, "").slice(-10); }
   function todayISO() {
     var d = new Date();
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
-
   function formatDateDMY(dStr) {
     if (!dStr || dStr === "--") return "--";
     var p = String(dStr).slice(0, 10).split("-");
     return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : dStr;
   }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var __toastTimer = null;
+  function showToast(msg, bad) {
+    var t = document.getElementById("toastNotification");
+    if (!t) return;
+    t.textContent = msg;
+    t.style.borderColor = bad ? "#ef4444" : "#22C55E";
+    t.style.display = "block";
+    clearTimeout(__toastTimer);
+    __toastTimer = setTimeout(function () { t.style.display = "none"; }, bad ? 5000 : 2600);
+  }
+  function readStorageArray(key) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function shiftMonthsISO(dateStr, deltaMonths) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
+    var parts = dateStr.split("-").map(Number);
+    var total = parts[0] * 12 + (parts[1] - 1) + parseInt(deltaMonths, 10);
+    var ty = Math.floor(total / 12), tm = ((total % 12) + 12) % 12;
+    var lastDay = new Date(ty, tm + 1, 0).getDate();
+    return String(ty).padStart(4, "0") + "-" + String(tm + 1).padStart(2, "0") + "-" + String(Math.min(parts[2], lastDay)).padStart(2, "0");
+  }
 
-  var GYM_NAME = "5 Brother's Fitness Club";   // <- yahan apna naam badal sakte ho
-  function buildReminderText(m, a) {
-    var due = a.nextDue ? new Date(a.nextDue + "T00:00:00") : null;
-    var late = 0;
-    if (due && !isNaN(due)) {
-      var t = new Date(todayISO() + "T00:00:00");
-      late = Math.max(0, Math.round((t - due) / 86400000));
+    // ================= Duplicate (Hindi/English) members =================
+  var __DEV = {"क":"k","ख":"k","ग":"g","घ":"g","ङ":"n","च":"c","छ":"c","ज":"j","झ":"j","ञ":"n","ट":"t","ठ":"t","ड":"d","ढ":"d","ण":"n","त":"t","थ":"t","द":"d","ध":"d","न":"n","प":"p","फ":"f","ब":"b","भ":"b","म":"m","य":"","र":"r","ल":"l","व":"v","श":"s","ष":"s","स":"s","ह":"","ं":"n","ँ":"n","ः":""};
+  function __skel(str){
+    var t = String(str||"").replace(/ज्ञ/g,"g").replace(/क्ष/g,"ks").replace(/त्र/g,"tr");
+    var out = "";
+    for (var i=0;i<t.length;i++){ var ch=t[i]; if (__DEV[ch]!==undefined) out += __DEV[ch]; else if (/[a-zA-Z]/.test(ch)) out += ch.toLowerCase(); }
+    out = out.replace(/sh|ch|kh|gh|th|dh|ph|bh|jh/g, function(m){return m[0];});
+    out = out.replace(/[aeiouyh]/g,"").replace(/w/g,"v").replace(/[cq]/g,"k").replace(/z/g,"j").replace(/x/g,"ks").replace(/f/g,"p");
+    return out.replace(/(.)\1+/g,"$1");
+  }
+  var __nkCache = {};
+  function __nameKeys(name){
+    var full = String(name||"").trim();
+    if (__nkCache[full]) return __nkCache[full];
+    var paren = (full.match(/\(([^)]*)\)/g)||[]).map(function(x){return x.slice(1,-1);});
+    var outside = full.replace(/\([^)]*\)/g," ");
+    var keys = [__skel(outside)].concat(paren.map(__skel), [__skel(full.replace(/[()]/g," "))]).filter(function(k,i,a){return k.length>=2 && a.indexOf(k)===i;});
+    return (__nkCache[full] = keys);
+  }
+  function __lev(a,b){
+    var m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+    var p=[]; for (var j=0;j<=n;j++) p[j]=j;
+    for (var i=1;i<=m;i++){ var c=[i]; for (var k=1;k<=n;k++) c[k]=Math.min(p[k]+1,c[k-1]+1,p[k-1]+(a[i-1]===b[k-1]?0:1)); p=c; }
+    return p[n];
+  }
+  function __firstKeys(name){
+    var full = String(name||"").trim();
+    var paren = (full.match(/\(([^)]*)\)/g)||[]).map(function(x){return x.slice(1,-1);});
+    var outside = full.replace(/\([^)]*\)/g," ");
+    return [outside].concat(paren, [full.replace(/[()]/g," ")]).map(function(v){
+      var t = v.trim().split(/\s+/)[0] || ""; return __skel(t);
+    }).filter(function(k,i,a){ return k.length>=1 && a.indexOf(k)===i; });
+  }
+  function __firstTokMatch(x,y){
+    var A=__firstKeys(x), B=__firstKeys(y);
+    for (var i=0;i<A.length;i++) for (var j=0;j<B.length;j++){
+      var l=Math.min(A[i].length,B[j].length), tol = l>=3?1:0;
+      if (__lev(A[i],B[j])<=tol) return true;
     }
+    return false;
+  }
+  function __sameNameStr(x,y){
+    if (!__firstTokMatch(x,y)) return false;
+    var A=__nameKeys(x), B=__nameKeys(y);
+    for (var i=0;i<A.length;i++) for (var j=0;j<B.length;j++){
+      var l=Math.min(A[i].length,B[j].length), tol = l>=7?2:(l>=4?1:0);
+      if (__lev(A[i],B[j])<=tol) return true;
+    }
+    return false;
+  }
+  function __prefixName(x,y){
+    var A=__nameKeys(x), B=__nameKeys(y);
+    for (var i=0;i<A.length;i++) for (var j=0;j<B.length;j++){
+      if (Math.min(A[i].length,B[j].length)>=3 && (A[i].indexOf(B[j])===0 || B[j].indexOf(A[i])===0)) return true;
+    }
+    return false;
+  }
+  function __father(m){ return String(m.parentName || m.father || "").trim(); }
+  function __memScore(m){
+    var s=0; ["name","phone","joinDate","lastPaid","type","amount","address","emergency","slot"].forEach(function(k){ if (m[k]!==undefined && m[k]!=="" && m[k]!==null) s++; });
+    if (__father(m)) s+=2; if (m.memberPhoto) s+=6; if (m.memberIdImg||m.memberIdBackImg||m.memberIdBack) s+=6; if (m.idSubmitted) s+=2;
+    return s;
+  }
+  // Ek hi insaan ki kai entries (Hindi/English) → sirf ek dikhao, baaki "twins" me; attendance sab par lagegi
+  function __dedupeMembers(list){
+    try{
+      var arr = (list||[]).filter(Boolean), n = arr.length, par=[], i, j;
+      for (i=0;i<n;i++) par[i]=i;
+      function find(x){ while(par[x]!==x){ par[x]=par[par[x]]; x=par[x]; } return x; }
+      for (i=0;i<n;i++) for (j=i+1;j<n;j++){
+        var a=arr[i], b=arr[j], pa=normPhone(a.phone), pb=normPhone(b.phone), fa=__father(a), fb=__father(b);
+        var link=false;
+        if (pa && pb && pa===pb) link = __sameNameStr(a.name,b.name) || __prefixName(a.name,b.name);
+        else if (__sameNameStr(a.name,b.name)) {
+          var fOk = (!fa || !fb) ? true : __sameNameStr(fa,fb);
+          link = fOk && (!pa || !pb || (fa && fb));
+        }
+        if (link) par[find(i)] = find(j);
+      }
+      var groups = {}, order = [];
+      for (i=0;i<n;i++){ var r=find(i); if(!groups[r]){ groups[r]=[]; order.push(r);} groups[r].push(arr[i]); }
+      return order.map(function(r){
+        var g = groups[r];
+        if (g.length===1) return g[0];
+        g.sort(function(x,y){ return __memScore(y)-__memScore(x); });
+        var primary = g[0], twins = [];
+        for (var k=1;k<g.length;k++){
+          var o = g[k]; twins.push(String(o.id));
+          Object.keys(o).forEach(function(key){ if (key==="id") return; if (primary[key]===undefined || primary[key]===null || primary[key]==="") primary[key]=o[key]; });
+        }
+        Object.defineProperty(primary, "__twins", { value: twins, enumerable:false, writable:true, configurable:true });
+        return primary;
+      });
+    }catch(e){ console.warn("dedupe failed", e); return list; }
+  }
+
+
+  // ---------- data layer (attendance page jaisa hi) ----------
+  function readLocalPool() {
+    var map = new Map();
+    LOCAL_KEYS.forEach(function (k) {
+      readStorageArray(k).forEach(function (m) {
+        if (!m || !m.name) return;
+        var id = String(m.id || m.phone || "").trim();
+        if (!id) return;
+        map.set(id, Object.assign({}, map.get(id) || {}, m, { id: id }));
+      });
+    });
+    return map;
+  }
+  function getAllSystemMembers() {
+    var map = readLocalPool();
+    cloudCache.forEach(function (m, id) {
+      map.set(id, Object.assign({}, map.get(id) || {}, m, { id: id }));
+    });
+    var arr = Array.from(map.values()).filter(function (m) { return m && m.name && m.activeInGym !== false; });
+    try { return __dedupeMembers(arr); } catch (e) { return arr; }
+  }
+  function allIds(m) { return [String(m.id)].concat((m.__twins || []).map(String)); }
+  function pick(obj, keys) {
+    var o = {};
+    keys.forEach(function (k) { if (obj[k] !== undefined) o[k] = obj[k]; });
+    return o;
+  }
+  function writeLocal(id, patch) {
+    LOCAL_KEYS.forEach(function (k) {
+      var arr = readStorageArray(k), changed = false;
+      arr.forEach(function (r, i) {
+        if (!r) return;
+        if (String(r.id) === id || (!r.id && String(r.phone) === id)) { arr[i] = Object.assign({}, r, patch); changed = true; }
+      });
+      if (changed) { try { localStorage.setItem(k, JSON.stringify(arr)); } catch (e) {} }
+    });
+    if (cloudCache.has(id)) cloudCache.set(id, Object.assign({}, cloudCache.get(id), patch));
+  }
+  function removeLocal(id) {
+    LOCAL_KEYS.concat(PURGE_ONLY_KEYS).forEach(function (k) {
+      var arr = readStorageArray(k);
+      var out = arr.filter(function (r) { return !(r && (String(r.id) === id || (!r.id && String(r.phone) === id))); });
+      if (out.length !== arr.length) { try { localStorage.setItem(k, JSON.stringify(out)); } catch (e) {} }
+    });
+    cloudCache.delete(id);
+  }
+
+  // Fee fields ko is insaan ki SAARI entries (twins) me — local + Firestore "members" (jahan Attendance padhta hai) — save karo
+  async function saveFee(m, patch) {
+    patch = pick(patch, FEE_FIELDS);
+    var ids = allIds(m);
+    Object.assign(m, patch);
+    ids.forEach(function (id) { writeLocal(id, patch); });
+    if (!db) return { ok: false, err: "Firebase load nahi hua" };
+    var ok = true, err = "";
+    await Promise.all(ids.map(function (id) {
+      return db.collection("members").doc(id).update(patch).catch(function (e) {
+        if (e && e.code === "not-found") {
+          // sirf phone me tha — poora record bana do (naam ke saath), khali ghost doc nahi
+          var full = readLocalPool().get(id);
+          if (full && full.name) return db.collection("members").doc(id).set(JSON.parse(JSON.stringify(Object.assign({}, full, patch))), { merge: true }).catch(function (e2) { ok = false; err = e2.message || String(e2); });
+          return null;
+        }
+        ok = false; err = (e && e.message) || String(e);
+        console.error(e);
+      });
+    }));
+    ids.forEach(function (id) { db.collection("public_members").doc(id).set(patch, { merge: true }).catch(function () {}); });
+    return { ok: ok, err: err };
+  }
+
+  function analyzeMemberDue(m) {
+    var ev = window.OMFeeEngine.evaluateMemberFee(m);
+    return {
+      joinDay: ev.joinDay,
+      joinDate: m.joinDate || ev.lastPaidISO || ev.todayISO,
+      nextDue: ev.nextDueISO,
+      isPaid: ev.isPaid,
+      planAmt: ev.amount,
+      overdue: ev.overdueDays
+    };
+  }
+
+  function loadAndProcessMembers() {
+    var list = getAllSystemMembers();
+    list.sort(function (a, b) {
+      var aD = analyzeMemberDue(a).joinDay, bD = analyzeMemberDue(b).joinDay;
+      if (aD !== bD) return aD - bD;
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+    cachedMembers = list;
+    renderRegister();
+  }
+  function findMember(id) {
+    return cachedMembers.find(function (x) { return String(x.id) === String(id) || (x.__twins || []).map(String).indexOf(String(id)) >= 0; });
+  }
+
+  function setFilterMode(mode) {
+    currentFilter = mode;
+    document.getElementById("btnFilterPending").className = "ft-btn" + (mode === "PENDING" ? " active-pending" : "");
+    document.getElementById("btnFilterAll").className = "ft-btn" + (mode === "ALL" ? " active-all" : "");
+    renderRegister();
+  }
+
+  // ---------- styled confirm (browser ka kachra popup nahi) ----------
+  function askConfirm(o) {
+    return new Promise(function (resolve) {
+      var ov = document.getElementById("confirmModal");
+      document.getElementById("cfIcon").textContent = o.icon || "❓";
+      document.getElementById("cfTitle").textContent = o.title || "";
+      document.getElementById("cfText").textContent = o.text || "";
+      var yes = document.getElementById("cfYes"), no = document.getElementById("cfNo");
+      yes.textContent = o.yes || "हाँ";
+      yes.className = "btn-act " + (o.danger === false ? "btn-pay" : "btn-unpaid");
+      function done(v) { ov.classList.remove("open"); yes.onclick = no.onclick = null; resolve(v); }
+      yes.onclick = function () { done(true); };
+      no.onclick = function () { done(false); };
+      ov.classList.add("open");
+    });
+  }
+
+  // ---------- actions ----------
+  async function markMemberAlreadyPaid(memberId) {
+    var m = findMember(memberId);
+    if (!m) return;
+    var chosenDate = todayISO();
+    var cardEl = document.querySelector('.member-card[data-mid="' + encodeURIComponent(String(memberId)) + '"]');
+    if (cardEl) {
+      var inp = cardEl.querySelector(".row-last-paid-inp");
+      // date badli ho to wahi, nahi to aaj ki date se Paid
+      if (inp && inp.value && inp.value !== inp.getAttribute("data-orig")) chosenDate = inp.value;
+    }
+    var updated = window.OMFeeEngine.applyPaidStatus(m, chosenDate);
+    var patch = pick(updated, FEE_FIELDS);
+    var p = saveFee(m, patch);          // local turant, cloud peeche
+    loadAndProcessMembers();
+    showToast("⏳ " + m.name + " — Paid save ho raha hai...");
+    var r = await p;
+    if (r.ok) showToast("✅ " + m.name + " Paid • अगली देय: " + formatDateDMY(updated.validTill) + " (Attendance में भी अपडेट)");
+    else showToast("⚠️ सिर्फ इस फोन में Paid हुआ, Cloud में सेव नहीं हुआ: " + r.err, true);
+  }
+
+  async function markNoPaymentReceived(memberId) {
+    var m = findMember(memberId);
+    if (!m) return;
+    var planAmt = Number(m.amount || m.planBase || 500);
+    var patch = { status: "Pending", manualStatus: "Pending", fees: "Pending", dueAmount: planAmt, dueFee: planAmt, pendingMarkedAt: todayISO() };
+    var p = saveFee(m, patch);
+    loadAndProcessMembers();
+    var r = await p;
+    if (r.ok) showToast("❌ " + m.name + " — Pending (Attendance में भी)");
+    else showToast("⚠️ सिर्फ इस फोन में Pending हुआ, Cloud में सेव नहीं हुआ: " + r.err, true);
+  }
+
+  async function updateLastPaidDateDirect(memberId, newDateVal) {
+    if (!newDateVal) return;
+    var m = findMember(memberId);
+    if (!m) return;
+    var updated = window.OMFeeEngine.applyPaidStatus(m, newDateVal);
+    var p = saveFee(m, pick(updated, FEE_FIELDS));
+    loadAndProcessMembers();
+    var r = await p;
+    if (r.ok) showToast("✅ पिछला भुगतान: " + formatDateDMY(newDateVal) + " • अगली देय: " + formatDateDMY(updated.validTill));
+    else showToast("⚠️ Cloud में सेव नहीं हुआ: " + r.err, true);
+  }
+
+  function openLatePaymentModal(memberId) {
+    var m = findMember(memberId);
+    if (!m) return;
+    var analysis = analyzeMemberDue(m);
+    activeLateMemberId = String(m.id);
+    document.getElementById("lateMemberSummary").innerHTML = "<b>" + esc(m.name) + "</b> &bull; 📞 " + esc(m.phone || "N/A");
+    document.getElementById("lpDueDateInp").value = analysis.nextDue || todayISO();
+    document.getElementById("lpReceiveDateInp").value = todayISO();
+    document.getElementById("lpAmountInp").value = analysis.planAmt;
+    document.getElementById("lateReceiptOutput").style.display = "none";
+    updateLateDaysCalc();
+    document.getElementById("latePayModal").classList.add("open");
+  }
+  function closeLatePayModal() {
+    document.getElementById("latePayModal").classList.remove("open");
+    activeLateMemberId = null;
+  }
+  function updateLateDaysCalc() {
+    var dueStr = document.getElementById("lpDueDateInp").value;
+    var recStr = document.getElementById("lpReceiveDateInp").value;
+    var banner = document.getElementById("lpLateCalcBanner");
+    if (!dueStr || !recStr || !banner) return;
+    var diffDays = Math.round((new Date(recStr + "T00:00:00") - new Date(dueStr + "T00:00:00")) / 86400000);
+    if (diffDays > 0) banner.textContent = "⚠️ भुगतान " + diffDays + " दिन देरी से मिला (देय: " + formatDateDMY(dueStr) + " → प्राप्त: " + formatDateDMY(recStr) + ")";
+    else if (diffDays === 0) banner.textContent = "✔ भुगतान देय तिथि पर मिला (" + formatDateDMY(recStr) + ")";
+    else banner.textContent = "✔ भुगतान " + Math.abs(diffDays) + " दिन पहले मिला (" + formatDateDMY(recStr) + ")";
+  }
+
+  async function saveLatePaymentAndReceipt() {
+    if (!activeLateMemberId) return;
+    var m = findMember(activeLateMemberId);
+    if (!m) return;
+    var dueStr = document.getElementById("lpDueDateInp").value || todayISO();
+    var recStr = document.getElementById("lpReceiveDateInp").value || todayISO();
+    var amt = Number(document.getElementById("lpAmountInp").value || m.amount || 500);
+    var diffDays = Math.round((new Date(recStr + "T00:00:00") - new Date(dueStr + "T00:00:00")) / 86400000);
+    var lateStatusText = diffDays > 0
+      ? (diffDays + " दिन देरी से भुगतान प्राप्त हुआ")
+      : (diffDays === 0 ? "देय तिथि पर भुगतान प्राप्त हुआ (समय पर)" : (Math.abs(diffDays) + " दिन पहले भुगतान प्राप्त हुआ"));
+
+    var updated = window.OMFeeEngine.applyPaidStatus(m, recStr);
+    var patch = pick(updated, FEE_FIELDS);
+    patch.paidAmount = amt;
+    patch.lastLateDays = Math.max(0, diffDays);
+    var nextCycleDue = updated.validTill;
+    var name = m.name, phone = m.phone;
+    var p = saveFee(m, patch);
+
+    var recBox = document.getElementById("lateReceiptOutput");
+    recBox.style.display = "block";
+    recBox.innerHTML =
+      '<div style="text-align:center;border-bottom:2px dashed #111;padding-bottom:6px;margin-bottom:8px">' +
+        '<b style="font-size:14px">विलंब भुगतान रसीद</b><br>' +
+        '<small>' + esc(GYM_NAME) + '</small><br>' +
+        '<small>सदस्य: <b>' + esc(name) + '</b> &bull; मो: ' + esc(phone || "N/A") + '</small>' +
+      '</div>' +
+      '<div><b>देय तिथि:</b> ' + formatDateDMY(dueStr) + '</div>' +
+      '<div><b>भुगतान प्राप्ति तिथि:</b> ' + formatDateDMY(recStr) + '</div>' +
+      '<div style="color:#b91c1c;font-weight:900;margin:4px 0"><b>स्थिति:</b> ' + lateStatusText + '</div>' +
+      '<div><b>प्राप्त राशि:</b> <b style="color:#15803d">₹' + amt + '</b></div>' +
+      '<div><b>अगली देय तिथि:</b> ' + formatDateDMY(nextCycleDue) + '</div>';
+
+    loadAndProcessMembers();
+    var r = await p;
+    if (r.ok) showToast("✅ भुगतान दर्ज हुआ (Attendance में भी अपडेट)");
+    else showToast("⚠️ सिर्फ इस फोन में सेव हुआ, Cloud में नहीं: " + r.err, true);
+  }
+
+  async function removeMemberPermanently(memberId) {
+    var m = findMember(memberId);
+    if (!m) return;
+    var ok = await askConfirm({
+      icon: "🗑️",
+      title: "सदस्य हटाएं?",
+      text: m.name + " को पूरे सिस्टम (Fees + Attendance) से हटाया जाएगा। पूरा डेटा 'Ex-Members' में सुरक्षित रहेगा।",
+      yes: "हाँ, हटाएं"
+    });
+    if (!ok) return;
+
+    var ids = allIds(m);
+    var name = m.name;
+
+    // 1) pehle Ex-Members me archive (Attendance page jaisa)
+    if (db) {
+      try {
+        var rec = JSON.parse(JSON.stringify(m));
+        rec.id = String(m.id);
+        rec.phone = normPhone(m.phone);
+        rec.leftDate = todayISO();
+        rec.archivedAt = Date.now();
+        rec.archivedFrom = "fees-pending";
+        await db.collection("ex_members").doc(String(m.id)).set(rec);
+      } catch (e) {
+        console.error("archive", e);
+        var go = await askConfirm({ icon: "⚠️", title: "Ex-Members में सेव नहीं हुआ", text: "इंटरनेट/permission की दिक्कत हो सकती है। फिर भी हटाएं? यह वापस नहीं आएगा।", yes: "फिर भी हटाएं" });
+        if (!go) return;
+      }
+    }
+
+    // 2) Cloud se SAARI entries (twins) hatao — pehle cloud, tabhi local (warna "hata ke wapas aa jata" wali dikkat)
+    if (db) {
+      var cloudOk = true, errMsg = "";
+      await Promise.all(ids.map(function (id) {
+        return db.collection("members").doc(id).delete().catch(function (e) { cloudOk = false; errMsg = (e && e.message) || String(e); console.error(e); });
+      }));
+      if (!cloudOk) {
+        showToast("❌ Cloud से नहीं हटा (" + errMsg + "). Firebase permission/इंटरनेट जाँचें।", true);
+        return;
+      }
+      ids.forEach(function (id) { db.collection("public_members").doc(id).delete().catch(function () {}); });
+    }
+    ids.forEach(removeLocal);
+    loadAndProcessMembers();
+    showToast("🗑️ " + name + " पूरे सिस्टम से हट गया" + (ids.length > 1 ? " (" + ids.length + " duplicate entries भी)" : ""));
+  }
+
+  // ---------- official WhatsApp message ----------
+  function buildReminderText(m, a) {
+    var late = a.overdue || 0;
     return "🏋️ *" + GYM_NAME + "*\n" +
       "━━━━━━━━━━━━━━━\n" +
       "*फीस भुगतान सूचना*\n\n" +
@@ -294,300 +742,42 @@ body {
       "\nकृपया शीघ्र भुगतान कर अपनी सदस्यता सक्रिय रखें। भुगतान हो चुका हो तो इस संदेश को अनदेखा करें।\n\n" +
       "धन्यवाद 🙏\n*" + GYM_NAME + "*";
   }
-
-  function showToast(msg) {
-    var t = document.getElementById("toastNotification");
-    if (!t) return;
-    t.textContent = msg;
-    t.style.display = "block";
-    setTimeout(function () { t.style.display = "none"; }, 2500);
+  function waLink(m, a) {
+    return "https://wa.me/91" + normPhone(m.phone) + "?text=" + encodeURIComponent(buildReminderText(m, a));
   }
 
-  function readStorageArray(key) {
-    try {
-      var arr = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function getAllSystemMembers() {
-    var master = readStorageArray("bbf_master_records_v4");
-    var bfc = readStorageArray("5BFC_MEMBERS");
-    var adm = readStorageArray("5bfc_admissions");
-    var erp = readStorageArray("om_erp_mem_v2");
-
-    var map = new Map();
-    var all = master.concat(bfc, adm, erp);
-    all.forEach(function (m, idx) {
-      if (!m || !m.name) return;
-      var uid = String(m.id || m.phone || ("gen_" + idx)).trim();
-      var phoneKey = (m.phone && String(m.phone).length >= 10) ? String(m.phone).trim() : uid;
-      var key = phoneKey + "|" + String(m.name || "").trim().toLowerCase();
-      if (!map.has(key)) {
-        if (!m.id) m.id = uid;
-        if (!m.father && m.parentName) m.father = m.parentName;
-        if (!m.parentName && m.father) m.parentName = m.father;
-        map.set(key, m);
-      }
+  // ---------- due list (bottom-sheet, alert() nahi) ----------
+  function openDueList() {
+    var due = cachedMembers.map(function (m) { return { m: m, a: analyzeMemberDue(m) }; })
+      .filter(function (x) { return !x.a.isPaid; })
+      .sort(function (x, y) { return (y.a.overdue || 0) - (x.a.overdue || 0); });
+    document.getElementById("dueListTitle").textContent = "🔔 फीस बकाया (" + due.length + ")";
+    var html = "";
+    due.forEach(function (x) {
+      var late = x.a.overdue > 0 ? '<span class="late-chip">' + x.a.overdue + ' दिन देर</span>' : '<span class="late-chip" style="background:#334155;color:#cbd5e1">आज देय</span>';
+      html += '<div class="due-row"><div style="min-width:0;flex:1">' +
+        '<div class="due-nm">' + esc(x.m.name) + '</div>' +
+        '<div class="due-sub">देय: ' + formatDateDMY(x.a.nextDue) + ' &bull; ₹' + x.a.planAmt + '</div></div>' +
+        late +
+        '<a class="due-wa" target="_blank" rel="noopener" href="' + waLink(x.m, x.a) + '">💬</a></div>';
     });
-    return Array.from(map.values());
+    document.getElementById("dueListBody").innerHTML = html || '<div style="text-align:center;padding:24px;color:var(--mut)">✅ किसी की फीस बकाया नहीं</div>';
+    document.getElementById("dueListModal").classList.add("open");
   }
 
-  function saveSystemMembersEverywhere(list) {
-    var keys = ["bbf_master_records_v4", "5BFC_MEMBERS", "5bfc_admissions", "om_erp_mem_v2"];
-    keys.forEach(function (k) {
-      try { localStorage.setItem(k, JSON.stringify(list)); } catch (e) {}
-    });
-  }
-
-  function shiftMonthsISO(dateStr, deltaMonths) {
-    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return "";
-    var parts = dateStr.split("-").map(Number);
-    var year = parts[0], monthIdx = parts[1] - 1, day = parts[2];
-    var targetMonthTotal = year * 12 + monthIdx + parseInt(deltaMonths, 10);
-    var ty = Math.floor(targetMonthTotal / 12);
-    var tm = ((targetMonthTotal % 12) + 12) % 12;
-    var lastDay = new Date(ty, tm + 1, 0).getDate();
-    var clampedDay = Math.min(day, lastDay);
-    return String(ty).padStart(4, "0") + "-" + String(tm + 1).padStart(2, "0") + "-" + String(clampedDay).padStart(2, "0");
-  }
-
-  function analyzeMemberDue(m) {
-    var ev = window.OMFeeEngine.evaluateMemberFee(m);
-    return {
-      joinDay: ev.joinDay,
-      joinDate: m.joinDate || ev.lastPaidISO || ev.todayISO,
-      nextDue: ev.nextDueISO,
-      isPaid: ev.isPaid,
-      planAmt: ev.amount
-    };
-  }
-
-  function loadAndProcessMembers() {
-    var list = getAllSystemMembers();
-    list.sort(function (a, b) {
-      var aD = analyzeMemberDue(a).joinDay;
-      var bD = analyzeMemberDue(b).joinDay;
-      if (aD !== bD) return aD - bD;
-      return String(a.name || "").localeCompare(String(b.name || ""));
-    });
-    cachedMembers = list;
-    renderRegister();
-  }
-
-  function setFilterMode(mode) {
-    currentFilter = mode;
-    document.getElementById("btnFilterPending").className = "ft-btn" + (mode === "PENDING" ? " active-pending" : "");
-    document.getElementById("btnFilterAll").className = "ft-btn" + (mode === "ALL" ? " active-all" : "");
-    renderRegister();
-  }
-
-  function updateLastPaidDateDirect(memberId, newDateVal) {
-    if (!newDateVal) return;
-    var list = getAllSystemMembers();
-    var idx = list.findIndex(function (x) { return String(x.id) === String(memberId); });
-    if (idx < 0) return;
-    list[idx].lastPaid = newDateVal;
-    saveSystemMembersEverywhere(list);
-    if (db) {
-      db.collection("members").doc(String(memberId)).set({ lastPaid: newDateVal }, { merge: true }).catch(function () {});
-      db.collection("public_members").doc(String(memberId)).set({ lastPaid: newDateVal }, { merge: true }).catch(function () {});
-    }
-    showToast("Last payment date updated: " + formatDateDMY(newDateVal));
-    loadAndProcessMembers();
-  }
-
-  function markMemberAlreadyPaid(memberId) {
-    var list = getAllSystemMembers();
-    var idx = list.findIndex(function (x) { return String(x.id) === String(memberId); });
-    if (idx < 0) return;
-
-    var chosenDate = todayISO();
-    var cardEl = document.querySelector('.member-card[data-mid="' + encodeURIComponent(String(memberId)) + '"]');
-    if (cardEl) {
-      var dateInp = cardEl.querySelector('.row-last-paid-inp');
-      if (dateInp && dateInp.value) chosenDate = dateInp.value;
-    }
-
-    var updated = window.OMFeeEngine.applyPaidStatus(list[idx], chosenDate);
-    list[idx] = updated;
-    saveSystemMembersEverywhere(list);
-
-    if (db) {
-      try {
-        var clean = JSON.parse(JSON.stringify(updated));
-        db.collection("members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
-        db.collection("public_members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
-      } catch (e) {}
-    }
-
-    showToast("✅ " + updated.name + " Paid (" + formatDateDMY(chosenDate) + ") • Next Due: " + formatDateDMY(updated.validTill));
-    loadAndProcessMembers();
-  }
-
-  function markNoPaymentReceived(memberId) {
-    var list = getAllSystemMembers();
-    var idx = list.findIndex(function (x) { return String(x.id) === String(memberId); });
-    if (idx < 0) return;
-
-    var m = list[idx];
-    var planAmt = Number(m.amount || m.planBase || 500);
-
-    m.status = "Pending";
-    m.manualStatus = "Pending";
-    m.fees = "Pending";
-    m.dueAmount = planAmt;
-    m.dueFee = planAmt;
-
-    saveSystemMembersEverywhere(list);
-
-    if (db) {
-      try {
-        var clean = JSON.parse(JSON.stringify(m));
-        db.collection("members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
-        db.collection("public_members").doc(String(memberId)).set(clean, { merge: true }).catch(function () {});
-      } catch (e) {}
-    }
-
-    showToast("❌ " + m.name + " — No Payment Received Yet (Pending Payment)");
-    loadAndProcessMembers();
-  }
-
-  function openLatePaymentModal(memberId) {
-    var m = cachedMembers.find(function (x) { return String(x.id) === String(memberId); });
-    if (!m) return;
-    var analysis = analyzeMemberDue(m);
-    activeLateMemberId = memberId;
-
-    document.getElementById("lateMemberSummary").innerHTML = "<b>" + m.name + "</b> &bull; 📞 " + (m.phone || "N/A");
-    document.getElementById("lpDueDateInp").value = analysis.nextDue || todayISO();
-    document.getElementById("lpReceiveDateInp").value = todayISO();
-    document.getElementById("lpAmountInp").value = analysis.planAmt;
-    document.getElementById("lateReceiptOutput").style.display = "none";
-    updateLateDaysCalc();
-    document.getElementById("latePayModal").classList.add("open");
-  }
-
-  function closeLatePayModal() {
-    document.getElementById("latePayModal").classList.remove("open");
-    activeLateMemberId = null;
-  }
-
-  function updateLateDaysCalc() {
-    var dueStr = document.getElementById("lpDueDateInp").value;
-    var recStr = document.getElementById("lpReceiveDateInp").value;
-    var banner = document.getElementById("lpLateCalcBanner");
-    if (!dueStr || !recStr || !banner) return;
-
-    var d1 = new Date(dueStr + "T00:00:00");
-    var d2 = new Date(recStr + "T00:00:00");
-    var diffDays = Math.round((d2 - d1) / 86400000);
-
-    if (diffDays > 0) {
-      banner.textContent = "⚠️ Payment Received " + diffDays + " Days Late (Due: " + formatDateDMY(dueStr) + " -> Received: " + formatDateDMY(recStr) + ")";
-    } else if (diffDays === 0) {
-      banner.textContent = "✔ Payment Received On Due Date (" + formatDateDMY(recStr) + ")";
-    } else {
-      banner.textContent = "✔ Payment Received " + Math.abs(diffDays) + " Days Early (" + formatDateDMY(recStr) + ")";
-    }
-  }
-
-  function saveLatePaymentAndReceipt() {
-    if (!activeLateMemberId) return;
-    var list = getAllSystemMembers();
-    var idx = list.findIndex(function (x) { return String(x.id) === String(activeLateMemberId); });
-    if (idx < 0) return;
-
-    var m = list[idx];
-    var dueStr = document.getElementById("lpDueDateInp").value || todayISO();
-    var recStr = document.getElementById("lpReceiveDateInp").value || todayISO();
-    var amt = Number(document.getElementById("lpAmountInp").value || m.amount || 500);
-    var months = parseInt(m.planMonths, 10) || 1;
-    var nextCycleDue = shiftMonthsISO(recStr, months);
-
-    var diffDays = Math.round((new Date(recStr + "T00:00:00") - new Date(dueStr + "T00:00:00")) / 86400000);
-    var lateStatusText = diffDays > 0
-      ? (diffDays + " दिन लेट पेमेंट मिला (Late by " + diffDays + " Days)")
-      : (diffDays === 0 ? "देय तिथि पर पेमेंट मिला (On Time)" : (Math.abs(diffDays) + " दिन पहले पेमेंट मिला"));
-
-    m.status = "Paid";
-    m.manualStatus = "Paid";
-    m.fees = "Paid";
-    m.lastPaid = recStr;
-    m.validTill = nextCycleDue;
-    m.dueAmount = 0;
-    m.dueFee = 0;
-    m.lastLateDays = Math.max(0, diffDays);
-
-    saveSystemMembersEverywhere(list);
-
-    if (db) {
-      try {
-        var clean = JSON.parse(JSON.stringify(m));
-        db.collection("members").doc(String(activeLateMemberId)).set(clean, { merge: true }).catch(function () {});
-        db.collection("public_members").doc(String(activeLateMemberId)).set(clean, { merge: true }).catch(function () {});
-      } catch (e) {}
-    }
-
-    var recBox = document.getElementById("lateReceiptOutput");
-    recBox.style.display = "block";
-    recBox.innerHTML =
-      '<div style="text-align:center;border-bottom:2px dashed #111;padding-bottom:6px;margin-bottom:8px">' +
-        '<b style="font-size:14px">LATE PAYMENT RECEIPT</b><br>' +
-        '<small>Member: <b>' + m.name + '</b> &bull; Ph: ' + (m.phone || "N/A") + '</small>' +
-      '</div>' +
-      '<div><b>Due Date:</b> ' + formatDateDMY(dueStr) + '</div>' +
-      '<div><b>Payment Receive Date:</b> ' + formatDateDMY(recStr) + '</div>' +
-      '<div style="color:#b91c1c;font-weight:900;margin:4px 0"><b>Late Status:</b> ' + lateStatusText + '</div>' +
-      '<div><b>Amount Received:</b> <b style="color:#15803d">₹' + amt + '</b></div>' +
-      '<div><b>Next Due Date:</b> ' + formatDateDMY(nextCycleDue) + '</div>';
-
-    showToast("✅ Payment received (" + lateStatusText + ")");
-    loadAndProcessMembers();
-  }
-
-  function removeMemberPermanently(memberId, memberName) {
-    if (!confirm('क्या आप सचमुच "' + memberName + '" को पूरे सिस्टम से हमेशा के लिए हटाना चाहते हैं?')) return;
-
-    var list = getAllSystemMembers().filter(function (x) { return String(x.id) !== String(memberId); });
-    saveSystemMembersEverywhere(list);
-
-    try {
-      var adm = readStorageArray("5bfc_admissions").filter(function (x) { return String(x.id) !== String(memberId); });
-      localStorage.setItem("5bfc_admissions", JSON.stringify(adm));
-    } catch (e) {}
-
-    if (db) {
-      try {
-        db.collection("members").doc(String(memberId)).delete().catch(function () {});
-        db.collection("public_members").doc(String(memberId)).delete().catch(function () {});
-      } catch (e) {}
-    }
-
-    showToast('🗑️ "' + memberName + '" पूरे सिस्टम से हट गया।');
-    loadAndProcessMembers();
-  }
-
+  // ---------- render ----------
   function renderRegister() {
     var container = document.getElementById("membersContainer");
     var q = (document.getElementById("memberSearchBox").value || "").trim().toLowerCase();
 
-    var pendingCount = 0;
-    var pendingTotalAmt = 0;
-    var paidCount = 0;
+    var pendingCount = 0, pendingTotalAmt = 0, paidCount = 0;
     var totalCount = cachedMembers.length;
     var displayList = [];
 
     cachedMembers.forEach(function (m) {
       var analysis = analyzeMemberDue(m);
-      if (!analysis.isPaid) {
-        pendingCount++;
-        pendingTotalAmt += analysis.planAmt;
-      } else {
-        paidCount++;
-      }
+      if (!analysis.isPaid) { pendingCount++; pendingTotalAmt += analysis.planAmt; }
+      else paidCount++;
 
       if (q) {
         var n = String(m.name || "").toLowerCase();
@@ -595,7 +785,6 @@ body {
         var f = String(m.father || m.parentName || "").toLowerCase();
         if (n.indexOf(q) === -1 && p.indexOf(q) === -1 && f.indexOf(q) === -1) return;
       }
-
       if (currentFilter === "PENDING" && analysis.isPaid) return;
       displayList.push({ member: m, analysis: analysis });
     });
@@ -606,19 +795,14 @@ body {
     document.getElementById("valTotalMembers").textContent = "कुल सदस्य: " + String(totalCount);
     document.getElementById("tabPendingBadge").textContent = String(pendingCount);
     document.getElementById("tabAllBadge").textContent = String(totalCount);
-    var dueMembersNow = window.OMFeeEngine.getDueMembers(cachedMembers);
+
     var alertBanner = document.getElementById("dueAlertBanner");
     if (alertBanner) {
-      if (dueMembersNow.length > 0) {
-        alertBanner.style.display = "block";
-        document.getElementById("dueAlertCount").textContent = String(dueMembersNow.length);
-        document.getElementById("dueAlertNames").innerHTML = dueMembersNow.map(function (dm) {
-          var dev = window.OMFeeEngine.evaluateMemberFee(dm);
-          return "• <b>" + dm.name + "</b> (Last Paid: " + dev.lastPaidDMY + " • Next Due: " + dev.nextDueDMY + (dev.overdueDays > 0 ? " • " + dev.overdueDays + "d late" : "") + ")";
-        }).join("<br>");
-      } else {
-        alertBanner.style.display = "none";
-      }
+      if (pendingCount > 0) {
+        alertBanner.style.display = "flex";
+        document.getElementById("dueAlertCount").textContent = String(pendingCount);
+        document.getElementById("dueAlertTotal").textContent = "कुल ₹" + pendingTotalAmt.toLocaleString("en-IN");
+      } else alertBanner.style.display = "none";
     }
 
     if (!displayList.length) {
@@ -632,41 +816,33 @@ body {
 
     var html = "";
     displayList.forEach(function (item) {
-      var m = item.member;
-      var analysis = item.analysis;
+      var m = item.member, analysis = item.analysis;
       var cardClass = analysis.isPaid ? "is-paid" : "is-pending";
       var statusPill = analysis.isPaid
-        ? '<span class="status-pill green">🟢 Already Paid</span>'
-        : '<span class="status-pill red">🔴 Pending Payment</span>';
-
+        ? '<span class="status-pill green">🟢 Paid</span>'
+        : '<span class="status-pill red">🔴 Pending</span>';
       var dueAlert = analysis.isPaid
-        ? '<div class="due-alert-line ok">✔ Already Paid • अगली देय तारीख: ' + formatDateDMY(analysis.nextDue) + '</div>'
-        : '<div class="due-alert-line bad">⚠️ Pending Payment • देय तिथि: ' + formatDateDMY(analysis.nextDue) + ' (₹' + analysis.planAmt + ' बाकी)</div>';
-
-      var waText = buildReminderText(m, analysis);
-      var lastPaidVal = (m.lastPaid && /^\d{4}-\d{2}-\d{2}$/.test(String(m.lastPaid).slice(0, 10)))
-        ? String(m.lastPaid).slice(0, 10)
-        : todayISO();
+        ? '<div class="due-alert-line ok">✔ भुगतान हो चुका • अगली देय तारीख: ' + formatDateDMY(analysis.nextDue) + '</div>'
+        : '<div class="due-alert-line bad">⚠️ फीस बकाया • देय तिथि: ' + formatDateDMY(analysis.nextDue) + ' (₹' + analysis.planAmt + ')' + (analysis.overdue > 0 ? ' • ' + analysis.overdue + ' दिन देर' : '') + '</div>';
+      var lastPaidVal = (m.lastPaid && /^\d{4}-\d{2}-\d{2}$/.test(String(m.lastPaid).slice(0, 10))) ? String(m.lastPaid).slice(0, 10) : todayISO();
 
       html +=
-        '<div class="member-card ' + cardClass + '" data-mid="' + encodeURIComponent(String(m.id)) + '" data-mname="' + encodeURIComponent(String(m.name)) + '">' +
+        '<div class="member-card ' + cardClass + '" data-mid="' + encodeURIComponent(String(m.id)) + '">' +
           '<div class="m-header">' +
-            '<div>' +
+            '<div style="min-width:0">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
                 '<span class="day-badge">' + analysis.joinDay + ' तारीख</span>' +
-                '<span class="m-name">' + m.name + '</span>' +
+                '<span class="m-name">' + esc(m.name) + '</span>' +
               '</div>' +
-              '<div class="m-phone">📞 ' + (m.phone || "N/A") + ' &bull; पिता: ' + (m.father || m.parentName || "-") + '</div>' +
+              '<div class="m-phone">📞 ' + esc(m.phone || "N/A") + ' &bull; पिता: ' + esc(m.father || m.parentName || "-") + '</div>' +
             '</div>' +
             '<div>' + statusPill + '</div>' +
           '</div>' +
           dueAlert +
           '<div class="info-grid">' +
             '<div class="info-row"><span>जॉइनिंग तारीख</span><b>' + formatDateDMY(analysis.joinDate) + '</b></div>' +
-            '<div class="info-row">' +
-              '<span>पिछला भुगतान (Date Change)</span>' +
-              '<input type="date" class="date-edit-inp row-last-paid-inp" value="' + lastPaidVal + '">' +
-            '</div>' +
+            '<div class="info-row"><span>पिछला भुगतान</span>' +
+              '<input type="date" class="date-edit-inp row-last-paid-inp" value="' + lastPaidVal + '" data-orig="' + lastPaidVal + '"></div>' +
             '<div class="info-row"><span>देय तारीख</span><b style="color:var(--gold)">' + formatDateDMY(analysis.nextDue) + '</b></div>' +
             '<div class="info-row"><span>मासिक प्लान शुल्क</span><b style="color:var(--cyan)">₹' + analysis.planAmt + '</b></div>' +
           '</div>' +
@@ -674,32 +850,19 @@ body {
             '<button type="button" class="btn-act btn-pay row-btn-paid">✅ Already Paid</button>' +
             '<button type="button" class="btn-act btn-late row-btn-late">🕒 Late Payment Receive</button>' +
             '<button type="button" class="btn-act btn-unpaid row-btn-unpaid">❌ No Payment Received Yet</button>' +
-            '<a class="btn-act btn-wa" href="https://wa.me/91' + (m.phone || "") + '?text=' + encodeURIComponent(waText) + '" target="_blank">💬 WhatsApp</a>' +
+            '<a class="btn-act btn-wa" href="' + waLink(m, analysis) + '" target="_blank" rel="noopener">💬 WhatsApp</a>' +
             '<button type="button" class="btn-act btn-del row-btn-del">🗑️ हटाएं</button>' +
           '</div>' +
         '</div>';
     });
-
     container.innerHTML = html;
   }
 
   function bindAllEvents() {
-    var alertBtn = document.getElementById("btnNotifyAlertNow");
-    if (alertBtn) {
-      alertBtn.addEventListener("click", function () {
-        var dueMembersNow = window.OMFeeEngine.getDueMembers(cachedMembers);
-        window.OMFeeEngine.triggerDueNotification(dueMembersNow, true);
-        if (!dueMembersNow.length) {
-          alert("✅ Kisi member ki fees bakaya nahi hai.");
-          return;
-        }
-        var lines = dueMembersNow.map(function (dm, i) {
-          var dev = window.OMFeeEngine.evaluateMemberFee(dm);
-          return (i + 1) + ". " + dm.name + " | Last Paid: " + dev.lastPaidDMY + " | Next Due: " + dev.nextDueDMY;
-        });
-        alert("🔔 Fees Bakaya List (" + dueMembersNow.length + "):\n\n" + lines.join("\n"));
-      });
-    }
+    document.getElementById("btnShowDueList").addEventListener("click", openDueList);
+    document.getElementById("btnCloseDueList").addEventListener("click", function () { document.getElementById("dueListModal").classList.remove("open"); });
+    document.getElementById("dueListModal").addEventListener("click", function (e) { if (e.target === this) this.classList.remove("open"); });
+
     document.getElementById("btnFilterPending").addEventListener("click", function () { setFilterMode("PENDING"); });
     document.getElementById("btnFilterAll").addEventListener("click", function () { setFilterMode("ALL"); });
     document.getElementById("memberSearchBox").addEventListener("input", renderRegister);
@@ -712,44 +875,32 @@ body {
       var card = ev.target.closest(".member-card");
       if (!card) return;
       var mid = decodeURIComponent(card.getAttribute("data-mid") || "");
-      var mname = decodeURIComponent(card.getAttribute("data-mname") || "");
-
-      if (ev.target.closest(".row-btn-paid")) {
-        markMemberAlreadyPaid(mid);
-      } else if (ev.target.closest(".row-btn-late")) {
-        openLatePaymentModal(mid);
-      } else if (ev.target.closest(".row-btn-unpaid")) {
-        markNoPaymentReceived(mid);
-      } else if (ev.target.closest(".row-btn-del")) {
-        removeMemberPermanently(mid, mname);
-      }
+      if (ev.target.closest(".row-btn-paid")) markMemberAlreadyPaid(mid);
+      else if (ev.target.closest(".row-btn-late")) openLatePaymentModal(mid);
+      else if (ev.target.closest(".row-btn-unpaid")) markNoPaymentReceived(mid);
+      else if (ev.target.closest(".row-btn-del")) removeMemberPermanently(mid);
     });
-
     document.getElementById("membersContainer").addEventListener("change", function (ev) {
       var inp = ev.target.closest(".row-last-paid-inp");
       if (!inp) return;
       var card = inp.closest(".member-card");
       if (!card) return;
-      var mid = decodeURIComponent(card.getAttribute("data-mid") || "");
-      updateLastPaidDateDirect(mid, inp.value);
+      updateLastPaidDateDirect(decodeURIComponent(card.getAttribute("data-mid") || ""), inp.value);
     });
   }
 
-  function syncFromCloudOnStart() {
+  // Cloud ka "members" (Attendance wala hi) — yahi asli data hai
+  function loadFromCloud() {
     if (!db) return;
-    db.collection("public_members").get().then(function (snap) {
-      if (snap.empty) return;
-      var cloudMembers = [];
-      snap.forEach(function (d) { cloudMembers.push(Object.assign({ id: d.id }, d.data())); });
-      var local = getAllSystemMembers();
-      var map = new Map();
-      cloudMembers.forEach(function (m) { map.set(String(m.id), m); });
-      local.forEach(function (m) {
-        if (!map.has(String(m.id))) map.set(String(m.id), m);
-      });
-      saveSystemMembersEverywhere(Array.from(map.values()));
+    db.collection("members").get().then(function (snap) {
+      var mp = new Map();
+      snap.forEach(function (d) { var x = Object.assign({ id: d.id }, d.data()); mp.set(String(d.id), x); });
+      cloudCache = mp;
       loadAndProcessMembers();
-    }).catch(function () {});
+    }).catch(function (e) {
+      console.error(e);
+      showToast("⚠️ Cloud से डेटा नहीं आया — इस फोन का सेव डेटा दिख रहा है", true);
+    });
   }
 
   window.addEventListener("DOMContentLoaded", function () {
@@ -762,12 +913,13 @@ body {
       bindAllEvents();
       loadAndProcessMembers();
     } catch (e) {
-      box.innerHTML = '<div style="padding:18px;text-align:center;color:#fca5a5">❌ Error: ' + String(e && e.message || e) + '</div>';
+      box.innerHTML = '<div style="padding:18px;text-align:center;color:#fca5a5">❌ Error: ' + esc(e && e.message || e) + '</div>';
       console.error(e);
     }
-    syncFromCloudOnStart();
+    loadFromCloud();
   });
 })();
+
 </script>
 </body>
 </html>

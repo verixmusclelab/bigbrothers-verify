@@ -1,200 +1,146 @@
-(function () {
-  if (window.OMFeeEngine) return;
+/* om-fee-engine.js — fees due / paid calculation (shared by attendance + fees-pending pages)
+   Rule: last payment date + plan months = next due date. Due date aane par member "Pending". */
+(function (root) {
+  "use strict";
 
-  function pad2(n) {
-    return String(n).padStart(2, "0");
-  }
-
+  function pad(n) { return String(n).padStart(2, "0"); }
   function todayISO() {
     var d = new Date();
-    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
+  function isISO(s) { return /^\d{4}-\d{2}-\d{2}/.test(String(s || "")); }
+  function cut(s) { return String(s).slice(0, 10); }
 
-  function parseDateAny(v) {
-    if (!v) return null;
+  // DD/MM/YYYY ya DD-MM-YYYY ko bhi ISO bana deta hai
+  function toISO(v) {
+    if (!v) return "";
     var s = String(v).trim();
-    var m;
-    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) {
-      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    }
-    if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/))) {
-      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-    }
-    var d = new Date(s);
-    return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if (isISO(s)) return cut(s);
+    var m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+    return m ? (m[3] + "-" + pad(m[2]) + "-" + pad(m[1])) : "";
+  }
+  function formatDMY(iso) {
+    var s = toISO(iso);
+    if (!s) return "--";
+    var p = s.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  function shiftMonthsISO(iso, delta) {
+    var s = toISO(iso);
+    if (!s) return "";
+    var p = s.split("-").map(Number);
+    var tot = p[0] * 12 + (p[1] - 1) + parseInt(delta, 10);
+    var y = Math.floor(tot / 12), mo = ((tot % 12) + 12) % 12;
+    var last = new Date(y, mo + 1, 0).getDate();
+    return y + "-" + pad(mo + 1) + "-" + pad(Math.min(p[2], last));
+  }
+  function diffDays(aISO, bISO) { // b - a
+    return Math.round((new Date(bISO + "T00:00:00") - new Date(aISO + "T00:00:00")) / 86400000);
   }
 
-  function toISO(d) {
-    if (!d || isNaN(d.getTime())) return "";
-    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  function planMonths(m) {
+    var n = parseInt(m && (m.planMonths || m.months || m.duration), 10);
+    return n > 0 ? n : 1;
   }
-
-  function formatDMY(v) {
-    var d = typeof v === "string" ? parseDateAny(v) : v;
-    if (!d || isNaN(d.getTime())) return "—";
-    return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear();
+  function planAmount(m) {
+    var a = Number(m && (m.amount || m.planBase || m.fee));
+    return a > 0 ? a : 500;
   }
-
-  function getJoinDay(m) {
-    var jd = parseDateAny(m && (m.joinDate || m.joiningDate || m.date || m.admissionDate));
-    if (jd) return jd.getDate();
-    var lp = parseDateAny(m && (m.lastPaid || m.lastPayment || m.paidOn));
-    return lp ? lp.getDate() : 1;
+  function joinISO(m) {
+    return toISO(m && (m.joinDate || m.joiningDate || m.admissionDate || m.doj || m.date || m.createdAt));
   }
-
-  function clampMonthDay(year, monthIdx, day) {
-    var lastDay = new Date(year, monthIdx + 1, 0).getDate();
-    return new Date(year, monthIdx, Math.min(Math.max(1, day), lastDay));
-  }
-
-  // Next due date always keeps the joining day-of-month, advancing by planMonths past lastPaid.
-  function getNextDueDateObj(m) {
-    if (!m) return null;
-    var joinD = parseDateAny(m.joinDate || m.joiningDate || m.date || m.admissionDate);
-    var lastD = parseDateAny(m.lastPaid || m.lastPayment || m.paidOn);
-    var step = Math.max(1, parseInt(m.planMonths, 10) || 1);
-
-    if (!joinD && !lastD) return null;
-    var anchorStart = joinD || lastD;
-    var targetDay = anchorStart.getDate();
-    var refPaid = lastD || joinD;
-
-    var cycle = 1;
-    var candidate = clampMonthDay(anchorStart.getFullYear(), anchorStart.getMonth() + cycle * step, targetDay);
-    // If payment happened within 2 days before a due date, treat that due date as covered
-    var coveredLimit = new Date(refPaid.getFullYear(), refPaid.getMonth(), refPaid.getDate() + 2);
-
-    while (cycle < 1200 && candidate <= coveredLimit) {
-      cycle++;
-      candidate = clampMonthDay(anchorStart.getFullYear(), anchorStart.getMonth() + cycle * step, targetDay);
-    }
-    return candidate;
+  function lastPaidISO(m) {
+    return toISO(m && m.lastPaid) || joinISO(m) || "";
   }
 
   function getNextDueISO(m) {
-    var d = getNextDueDateObj(m);
-    return d ? toISO(d) : "";
+    var last = lastPaidISO(m);
+    if (!last) return "";
+    var byCycle = shiftMonthsISO(last, planMonths(m));
+    var vt = toISO(m && m.validTill);
+    // validTill agar last paid ke baad ki hai to wahi maano (admin ne manually set ki ho)
+    if (vt && vt > last) return vt;
+    return byCycle;
   }
 
-  // Unified rule: if month cycle is completed (today >= nextDueDate) OR explicit status is Pending/Unpaid -> PENDING.
   function evaluateMemberFee(m) {
-    var now = new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var tISO = toISO(today);
+    m = m || {};
+    var today = todayISO();
+    var last = lastPaidISO(m);
+    var next = getNextDueISO(m);
+    var joinDay = 1;
+    var j = joinISO(m) || last || next;
+    if (j) joinDay = parseInt(j.slice(8, 10), 10) || 1;
 
-    var rawStatus = String((m && (m.manualStatus || m.status || m.fees)) || "").trim().toLowerCase();
-    var explicitPending = rawStatus.indexOf("pending") >= 0 || rawStatus.indexOf("unpaid") >= 0 || rawStatus.indexOf("due") >= 0;
-
-    var nextDueObj = getNextDueDateObj(m);
-    var nextDueISO = nextDueObj ? toISO(nextDueObj) : "";
-    var monthExpired = !!(nextDueObj && today >= nextDueObj);
-
-    var lastPaidRaw = (m && (m.lastPaid || m.lastPayment || m.paidOn)) ? String(m.lastPaid || m.lastPayment || m.paidOn).slice(0, 10) : "";
-    var lastPaidObj = parseDateAny(lastPaidRaw);
-    var lastPaidISO = lastPaidObj ? toISO(lastPaidObj) : "";
-
-    var isPaid = !explicitPending && !monthExpired && !!lastPaidISO;
-    var overdueDays = 0;
-    if (!isPaid && nextDueObj && today > nextDueObj) {
-      overdueDays = Math.round((today - nextDueObj) / 86400000);
-    }
-
-    var amt = Number((m && (m.dueAmount || m.dueFee || m.amount || m.planBase || m.totalFee)) || (m && m.type === "student" ? 300 : 500)) || 500;
+    // "Pending" flag tabhi maanta hai jab wo pichhle payment ke BAAD lagaya gaya ho (purana atka hua status ignore)
+    var pm = toISO(m.pendingMarkedAt);
+    var manualPending = !!pm && pm >= (last || "") && String(m.manualStatus || m.status || "").toLowerCase() === "pending";
+    var datePaid = !!next && today < next;
+    var isPaid = datePaid && !manualPending;
+    var overdue = (next && today >= next) ? diffDays(next, today) : 0;
 
     return {
+      joinDay: joinDay,
+      lastPaidISO: last,
+      lastPaidDMY: formatDMY(last),
+      nextDueISO: next,
+      nextDueDMY: formatDMY(next),
+      todayISO: today,
       isPaid: isPaid,
-      statusLabel: isPaid ? "PAID" : "PENDING",
-      monthExpired: monthExpired,
-      overdueDays: overdueDays,
-      lastPaidISO: lastPaidISO,
-      lastPaidDMY: lastPaidISO ? formatDMY(lastPaidISO) : "—",
-      nextDueISO: nextDueISO,
-      nextDueDMY: nextDueISO ? formatDMY(nextDueISO) : "—",
-      joinDay: getJoinDay(m),
-      amount: amt,
-      todayISO: tISO
+      amount: planAmount(m),
+      overdueDays: isPaid ? 0 : Math.max(0, overdue)
     };
   }
 
-  function applyPaidStatus(m, paidDateISO) {
-    var pISO = paidDateISO || todayISO();
-    var copy = Object.assign({}, m);
-    copy.lastPaid = pISO;
-    copy.lastPayment = pISO;
-    copy.paidOn = pISO;
-    if (!copy.joinDate) copy.joinDate = pISO;
-    var nextISO = getNextDueISO(copy);
-    copy.validTill = nextISO;
-    copy.nextFeeDate = nextISO;
-    copy.status = "Paid";
-    copy.manualStatus = "Paid";
-    copy.fees = "Paid";
-    copy.dueAmount = 0;
-    copy.dueFee = 0;
-    copy.feesPromiseDate = "";
-    return copy;
+  // "Paid" mark: last payment = date, agli due = date + plan months
+  function applyPaidStatus(m, dateISO) {
+    var d = toISO(dateISO) || todayISO();
+    var out = Object.assign({}, m);
+    out.lastPaid = d;
+    out.validTill = shiftMonthsISO(d, planMonths(m));
+    out.nextFeeDate = out.validTill;
+    out.feesPromiseDate = "";
+    out.pendingMarkedAt = "";
+    out.status = "Paid";
+    out.manualStatus = "Paid";
+    out.fees = "Paid";
+    out.dueAmount = 0;
+    out.dueFee = 0;
+    return out;
   }
 
-  function applyPendingStatus(m) {
-    var copy = Object.assign({}, m);
-    copy.status = "Pending";
-    copy.manualStatus = "Pending";
-    copy.fees = "Pending";
-    if (!copy.dueAmount && !copy.dueFee) {
-      var fallbackAmt = Number(copy.amount || copy.planBase || copy.totalFee || (copy.type === "student" ? 300 : 500)) || 500;
-      copy.dueAmount = fallbackAmt;
-      copy.dueFee = fallbackAmt;
-    }
-    return copy;
-  }
-
-  function getDueMembers(members) {
-    return (members || []).filter(function (m) {
-      if (!m || !m.name) return false;
-      return !evaluateMemberFee(m).isPaid;
+  function getDueMembers(list) {
+    return (list || []).filter(function (m) {
+      return m && m.name && !evaluateMemberFee(m).isPaid;
     });
   }
 
-  function triggerDueNotification(members, forcePopup) {
-    var dueList = getDueMembers(members);
-    if (!dueList.length) return dueList;
-
-    var namesSummary = dueList.slice(0, 8).map(function (m) {
-      var ev = evaluateMemberFee(m);
-      return m.name + " (Due: " + ev.nextDueDMY + (ev.overdueDays > 0 ? ", " + ev.overdueDays + "d late" : "") + ")";
-    }).join(" • ");
-
+  // Browser notification — din me ek hi baar (force=true par turant)
+  function triggerDueNotification(dueList, force) {
     try {
-      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-        new Notification("5BFC Fees Due Alert (" + dueList.length + " Members)", {
-          body: namesSummary
-        });
-      } else if (typeof Notification !== "undefined" && Notification.permission === "default" && forcePopup) {
-        Notification.requestPermission().then(function (perm) {
-          if (perm === "granted") {
-            new Notification("5BFC Fees Due Alert (" + dueList.length + " Members)", {
-              body: namesSummary
-            });
-          }
-        }).catch(function () {});
-      }
+      if (!dueList || !dueList.length) return;
+      var key = "om_due_notif_" + todayISO();
+      if (!force && localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+      if (!("Notification" in root)) return;
+      var show = function () {
+        var names = dueList.slice(0, 3).map(function (x) { return x.name; }).join(", ");
+        if (dueList.length > 3) names += " +" + (dueList.length - 3) + " aur";
+        new Notification("🔔 Fees Bakaya: " + dueList.length + " member", { body: names });
+      };
+      if (Notification.permission === "granted") show();
+      else if (Notification.permission === "default") Notification.requestPermission().then(function (p) { if (p === "granted") show(); });
     } catch (e) {}
-
-    return dueList;
   }
 
-  window.OMFeeEngine = {
+  root.OMFeeEngine = {
     todayISO: todayISO,
-    parseDateAny: parseDateAny,
-    toISO: toISO,
     formatDMY: formatDMY,
-    getJoinDay: getJoinDay,
-    getNextDueDateObj: getNextDueDateObj,
+    shiftMonthsISO: shiftMonthsISO,
     getNextDueISO: getNextDueISO,
     evaluateMemberFee: evaluateMemberFee,
     applyPaidStatus: applyPaidStatus,
-    applyPendingStatus: applyPendingStatus,
     getDueMembers: getDueMembers,
     triggerDueNotification: triggerDueNotification
   };
-})();
+})(typeof window !== "undefined" ? window : globalThis);
