@@ -53,27 +53,14 @@
     return toISO(m && m.lastPaid) || joinISO(m) || "";
   }
 
-  function addDaysISO(iso, n) {
-    var p = iso.split("-").map(Number);
-    var d = new Date(p[0], p[1] - 1, p[2] + n);
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-  }
-
-  // Attendance page ka hi niyam: due date hamesha JOINING ke din par; late jama karne se date nahi khisakti;
-  // 3 din pehle jama ki gayi fees agle cycle ki maani jaati hai. Admin ne "Next Fees Date" khud likhi ho (nextFeeDate) to wahi.
-  // (validTill ab nahi padhta — purani atki hui date galat dikhati thi)
   function getNextDueISO(m) {
+    var last = lastPaidISO(m);
+    if (!last) return "";
+    var byCycle = shiftMonthsISO(last, planMonths(m));
+    // Admin / Already Paid wali nextFeeDate hi asli override hai; purani atki validTill ignore
     var nf = toISO(m && m.nextFeeDate);
-    if (nf) return nf;
-    var join = joinISO(m), last = toISO(m && m.lastPaid) || join;
-    if (!join && !last) return "";
-    if (!join) join = last;
-    if (!last) last = join;
-    var step = planMonths(m);
-    var limit = addDaysISO(last, 3);
-    var k = 0;
-    while (k < 1200 && shiftMonthsISO(join, (k + 1) * step) <= limit) k++;
-    return shiftMonthsISO(join, (k + 1) * step);
+    if (nf && nf > last) return nf;
+    return byCycle;
   }
 
   function evaluateMemberFee(m) {
@@ -105,15 +92,15 @@
     };
   }
 
-  // "Paid" mark: last payment = date; admin wali override saaf; agli due joining-din ke hisaab se
+  // "Paid" mark: last payment = date, agli due = date + plan months
   function applyPaidStatus(m, dateISO) {
     var d = toISO(dateISO) || todayISO();
     var out = Object.assign({}, m);
     out.lastPaid = d;
-    out.nextFeeDate = "";
+    out.validTill = shiftMonthsISO(d, planMonths(m));
+    out.nextFeeDate = out.validTill;
     out.feesPromiseDate = "";
     out.pendingMarkedAt = "";
-    out.validTill = getNextDueISO(out);
     out.status = "Paid";
     out.manualStatus = "Paid";
     out.fees = "Paid";

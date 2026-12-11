@@ -65,12 +65,12 @@ function fdb(){try{return(typeof firebase!=="undefined"&&firebase.apps.length)?f
 async function pullRemoved(){const db=fdb();if(!db)return;try{const s=await db.collection("removed_members").get();const rm=rmGet();
   s.forEach(d=>{const x=d.data();if(!rm[d.id]||rm[d.id].on<x.on)rm[d.id]=x});rmSet(rm)}catch(e){}purgeLocal()}
 async function removeEverywhere(m){const k=keyOf(m),ph=p10(m.phone||m.mobile);const rec={name:m.name||"",phone:ph,id:String(m.id||""),on:today(),at:Date.now()};
-  const rm=rmGet();rm[k]=rec;rmSet(rm);purgeLocal();const db=fdb();let cloudOk=!db?false:true;
-  if(db){try{await db.collection("removed_members").doc(k).set(rec)}catch(e){cloudOk=false}
+  const rm=rmGet();rm[k]=rec;rmSet(rm);purgeLocal();const db=fdb();let cloudOk=!db?false:true;let why=!db?"Firebase load nahi hua":"";
+  if(db){try{await db.collection("removed_members").doc(k).set(rec)}catch(e){cloudOk=false;why="removed_members: "+((e&&e.code)||e)}
     try{await db.collection("ex_members").doc(String(m.id||ph)).set(JSON.parse(JSON.stringify(Object.assign({},m,{leftDate:rec.on,archivedAt:rec.at}))))}catch(e){}
     for(const c of CLOUD){try{if(m.id!=null)await db.collection(c).doc(String(m.id)).delete();if(ph){
-      for(const val of [ph,Number(ph),"+91"+ph]){const q=await db.collection(c).where("phone","==",val).get();for(const d of q.docs)await d.ref.delete()}}}catch(e){}}}
-  return cloudOk}
+      for(const val of [ph,Number(ph),"+91"+ph]){const q=await db.collection(c).where("phone","==",val).get();for(const d of q.docs)await d.ref.delete()}}}catch(e){if(c==="members"){cloudOk=false;why=why||("members: "+((e&&e.code)||e))}}}}
+  window.BFC_LAST_WHY=why;return cloudOk}
 async function undoRemove(k){const rm=rmGet();delete rm[k];rmSet(rm);const db=fdb();if(db){try{await db.collection("removed_members").doc(k).delete()}catch(e){}}}
 window.BFC={p10,today,rmGet,isRemoved,memberKeys,purgeLocal,pullRemoved,removeEverywhere,undoRemove,keyOf};
 })();
@@ -98,7 +98,7 @@ function render(){const q=(document.getElementById("q").value||"").toLowerCase()
 async function removeOne(i){const x=ALL[i];if(!x)return;
   if(!confirm(`"${x.m.name}" (${x.m.phone||""}) को हर लिस्ट और Cloud से हटाना है?`))return;
   const ok=await BFC.removeEverywhere(x.m);await loadCloud();collect();render();
-  alert(ok?"✅ हटा दिया: "+x.m.name+"\nअब ये किसी भी पेज पर वापस नहीं आएगा।":"⚠️ इस फ़ोन से हट गया, पर Cloud तक नहीं पहुँचा (इंटरनेट/लॉगिन चेक करें)। इंटरनेट आने पर फिर Remove दबाएँ।");}
+  alert(ok?"✅ हटा दिया: "+x.m.name+"\nअब ये किसी भी पेज पर वापस नहीं आएगा।":"⚠️ इस फ़ोन से हट गया, पर Cloud तक नहीं पहुँचा (इंटरनेट/लॉगिन चेक करें)। इंटरनेट आने पर फिर Remove दबाएँ।\n\nवजह: "+(window.BFC_LAST_WHY||"?"));}
 async function undo(k){if(!confirm("इसे वापस लाना है? (हटाने की रोक हटेगी, पुरानी एंट्री Ex-Members/Admission से Rejoin करें)"))return;await BFC.undoRemove(k);render()}
 async function loadCloud(){cloudList=[];try{const s=await firebase.firestore().collection("members").get();s.forEach(d=>cloudList.push(Object.assign({id:d.id},d.data())))}catch(e){}}
 async function start(){document.getElementById("main").style.display="block";collect();render();await BFC.pullRemoved();await loadCloud();collect();render()}
