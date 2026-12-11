@@ -275,6 +275,26 @@ body {
     return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : dStr;
   }
 
+  var GYM_NAME = "5 Brother's Fitness Club";   // <- yahan apna naam badal sakte ho
+  function buildReminderText(m, a) {
+    var due = a.nextDue ? new Date(a.nextDue + "T00:00:00") : null;
+    var late = 0;
+    if (due && !isNaN(due)) {
+      var t = new Date(todayISO() + "T00:00:00");
+      late = Math.max(0, Math.round((t - due) / 86400000));
+    }
+    return "🏋️ *" + GYM_NAME + "*\n" +
+      "━━━━━━━━━━━━━━━\n" +
+      "*फीस भुगतान सूचना*\n\n" +
+      "प्रिय *" + m.name + "*,\n\n" +
+      "आपकी जिम सदस्यता की फीस का भुगतान अभी लंबित है। विवरण नीचे दिया गया है:\n\n" +
+      "💰 *राशि:* ₹" + a.planAmt + "\n" +
+      "📅 *देय तिथि:* " + formatDateDMY(a.nextDue) + "\n" +
+      (late > 0 ? "⏳ *विलंब:* " + late + " दिन\n" : "") +
+      "\nकृपया शीघ्र भुगतान कर अपनी सदस्यता सक्रिय रखें। भुगतान हो चुका हो तो इस संदेश को अनदेखा करें।\n\n" +
+      "धन्यवाद 🙏\n*" + GYM_NAME + "*";
+  }
+
   function showToast(msg) {
     var t = document.getElementById("toastNotification");
     if (!t) return;
@@ -623,7 +643,7 @@ body {
         ? '<div class="due-alert-line ok">✔ Already Paid • अगली देय तारीख: ' + formatDateDMY(analysis.nextDue) + '</div>'
         : '<div class="due-alert-line bad">⚠️ Pending Payment • देय तिथि: ' + formatDateDMY(analysis.nextDue) + ' (₹' + analysis.planAmt + ' बाकी)</div>';
 
-      var waText = "नमस्ते *" + m.name + "*,\nआपकी फीस (₹" + analysis.planAmt + ") Pending है। देय तिथि: *" + formatDateDMY(analysis.nextDue) + "*।";
+      var waText = buildReminderText(m, analysis);
       var lastPaidVal = (m.lastPaid && /^\d{4}-\d{2}-\d{2}$/.test(String(m.lastPaid).slice(0, 10)))
         ? String(m.lastPaid).slice(0, 10)
         : todayISO();
@@ -677,10 +697,7 @@ body {
           var dev = window.OMFeeEngine.evaluateMemberFee(dm);
           return (i + 1) + ". " + dm.name + " | Last Paid: " + dev.lastPaidDMY + " | Next Due: " + dev.nextDueDMY;
         });
-        alert("🔔 Fees Bakaya List (" + dueMembersNow.length + "):
-
-" + lines.join("
-"));
+        alert("🔔 Fees Bakaya List (" + dueMembersNow.length + "):\n\n" + lines.join("\n"));
       });
     }
     document.getElementById("btnFilterPending").addEventListener("click", function () { setFilterMode("PENDING"); });
@@ -736,8 +753,18 @@ body {
   }
 
   window.addEventListener("DOMContentLoaded", function () {
-    bindAllEvents();
-    loadAndProcessMembers();
+    var box = document.getElementById("membersContainer");
+    if (!window.OMFeeEngine) {
+      box.innerHTML = '<div style="background:#2a0f14;border:1.5px solid #ef4444;border-radius:14px;padding:18px;text-align:center;color:#fca5a5;font-weight:800;line-height:1.6">❌ om-fee-engine.js load nahi hui.<br><small style="color:#fff;font-weight:600">Ye file is page ke saath, ek hi folder me honi chahiye.</small></div>';
+      return;
+    }
+    try {
+      bindAllEvents();
+      loadAndProcessMembers();
+    } catch (e) {
+      box.innerHTML = '<div style="padding:18px;text-align:center;color:#fca5a5">❌ Error: ' + String(e && e.message || e) + '</div>';
+      console.error(e);
+    }
     syncFromCloudOnStart();
   });
 })();
