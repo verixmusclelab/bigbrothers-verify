@@ -233,6 +233,7 @@ th{color:#ffcc00;}
           <label>श्रेणी (Member Category) <span>*</span></label>
           <select id="feeCategory" onchange="updatePlanPrices()">
             <option value="student">विद्यार्थी (Student)</option>
+            <option value="jobseeker">युवा / बेरोजगार / गैर-पेशेवर (Job Seeker)</option>
             <option value="job" selected>नौकरी / व्यापार (Job / Business)</option>
           </select>
         </div>
@@ -413,6 +414,7 @@ th{color:#ffcc00;}
           <label>श्रेणी (Category) <span>*</span></label>
           <select id="addCategory" onchange="updateAddModalPlans()">
             <option value="job">नौकरी / व्यापार (Job / Business)</option>
+            <option value="jobseeker">युवा / बेरोजगार / गैर-पेशेवर (Job Seeker)</option>
             <option value="student">विद्यार्थी (Student)</option>
           </select>
         </div>
@@ -817,6 +819,8 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".field-group") && !e.target.closest("#refInputForm")) hideSugBoxes();
 });
 
+function catLabel(t) { return t === "student" ? "विद्यार्थी" : (t === "jobseeker" ? "युवा / बेरोजगार" : "जॉब / व्यापार"); }
+
 function updatePlanPrices() {
   const cat = document.getElementById("feeCategory").value;
   const dur = document.getElementById("feeDuration");
@@ -824,8 +828,11 @@ function updatePlanPrices() {
   if (cat === "student") {
     dur.innerHTML = `
       <option value="300" data-months="1">1 महीना - ₹300</option>
-      <option value="900" data-months="3">3 महीने - ₹900</option>
-      <option value="1500" data-months="6">6 महीने - ₹1,500</option>
+    `;
+  } else if (cat === "jobseeker") {
+    dur.innerHTML = `
+      <option value="400" data-months="1">1 महीना - ₹400</option>
+      <option value="1000" data-months="3">3 महीने - ₹1,000</option>
     `;
   } else {
     dur.innerHTML = `
@@ -844,8 +851,11 @@ function updateAddModalPlans() {
   if (cat === "student") {
     dur.innerHTML = `
       <option value="300" data-months="1">1 महीना (Student - ₹300)</option>
-      <option value="900" data-months="3">3 महीने (Student - ₹900)</option>
-      <option value="1500" data-months="6">6 महीने (Student - ₹1,500)</option>
+    `;
+  } else if (cat === "jobseeker") {
+    dur.innerHTML = `
+      <option value="400" data-months="1">1 महीना (Job Seeker - ₹400)</option>
+      <option value="1000" data-months="3">3 महीने (Job Seeker - ₹1,000)</option>
     `;
   } else {
     dur.innerHTML = `
@@ -886,11 +896,11 @@ function handlePaidAmountChange() {
 function esc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
 function planInfoOf(m) {
-  const type = m.type || (m.plan && m.plan.includes('विद्यार्थी') ? 'student' : 'job');
-  const table = type === 'student' ? { 300: 1, 900: 3, 1500: 6 } : { 500: 1, 1200: 3, 2200: 6 };
+  const type = m.type || (m.plan && m.plan.includes('विद्यार्थी') ? 'student' : (m.plan && m.plan.includes('बेरोजगार') ? 'jobseeker' : 'job'));
+  const table = type === 'student' ? { 300: 1, 900: 3, 1500: 6 } : (type === 'jobseeker' ? { 400: 1, 1000: 3 } : { 500: 1, 1200: 3, 2200: 6 });
   let base = parseFloat(m.planBase);
   if (!table[base]) base = parseFloat(m.amount);
-  if (!table[base]) base = (type === 'student') ? 300 : 500;
+  if (!table[base]) base = (type === 'student') ? 300 : (type === 'jobseeker' ? 400 : 500);
   return { type, base, months: table[base] };
 }
 
@@ -1307,7 +1317,7 @@ function handleInitialSubmit(e) {
   const name = document.getElementById("mFeeName").value.trim();
   const phone = document.getElementById("mFeePhone").value.trim();
   const father = document.getElementById("mFeeFather").value.trim() || "-";
-  const cat = document.getElementById("feeCategory").value === "student" ? "विद्यार्थी" : "जॉब / व्यापार";
+  const cat = catLabel(document.getElementById("feeCategory").value);
   const durSelect = document.getElementById("feeDuration");
   const planText = durSelect.options[durSelect.selectedIndex].text;
   const months = parseInt(durSelect.options[durSelect.selectedIndex].getAttribute("data-months")) || 1;
@@ -1656,7 +1666,7 @@ function lastReceiptOf(m) {
     billId: "5BFC-OLD-" + m.id + "-" + m.lastPaid.replace(/-/g, ""),
     modeText: (m.payMode || "—") + " (पुराने रिकॉर्ड से)", joinDate: join, paidDate: m.lastPaid, prevPaid: "",
     lateText: "—", name: m.name, father: m.father || m.parentName || "-", phone: m.phone,
-    cat: m.type === "student" ? "विद्यार्थी" : "जॉब / व्यापार", planText: "—", planAmt: null, paidAmt: m.amount,
+    cat: catLabel(m.type), planText: "—", planAmt: null, paidAmt: m.amount,
     specialDiscount: 0, dueAmt: null, nextDue: currentNextDue(m, join)
   };
 }
@@ -1964,7 +1974,7 @@ function toggleMemberPaidById(identifier) {
 function showMemberDetailById(identifier) {
   const m = getMasterList().find(x => (x.id && x.id.toString() === identifier.toString()) || (x.phone && x.phone.toString() === identifier.toString()));
   if (!m) return;
-  alert(`📋 सदस्य सम्पूर्ण रिकॉर्ड (ADMIN ONLY):\n\nनाम: ${m.name}\nपिता का नाम: ${m.father || m.parentName || 'N/A'}\nमोबाइल: ${m.phone}\nश्रेणी: ${m.type === 'student' ? 'विद्यार्थी' : 'जॉब/व्यापार'}\nस्थिति: ${m.status || m.manualStatus}\nमाध्यम: ${m.payMode || 'Cash'}\nअंतिम पेमेंट तिथि: ${m.lastPaid || 'N/A'}\nजॉइनिंग तिथि: ${m.joinDate || 'N/A'}`);
+  alert(`📋 सदस्य सम्पूर्ण रिकॉर्ड (ADMIN ONLY):\n\nनाम: ${m.name}\nपिता का नाम: ${m.father || m.parentName || 'N/A'}\nमोबाइल: ${m.phone}\nश्रेणी: ${catLabel(m.type)}\nस्थिति: ${m.status || m.manualStatus}\nमाध्यम: ${m.payMode || 'Cash'}\nअंतिम पेमेंट तिथि: ${m.lastPaid || 'N/A'}\nजॉइनिंग तिथि: ${m.joinDate || 'N/A'}`);
 }
 
 function deleteMemberById(identifier) {
