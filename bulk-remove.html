@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>5BFC — Bulk Remove Members</title>
+<script src="bfc-removed.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <script src="auth-gate.js" data-mode="ondemand"></script>
@@ -47,6 +48,7 @@ h1{color:#ffcc00;font-size:18px;text-align:center;margin:8px 0 14px}
   <div class="count" id="cnt">0 members</div>
 </div>
 
+<div id="restoreBox"></div>
 <div id="status"></div>
 <div id="list"></div>
 
@@ -144,6 +146,12 @@ function selectAll(checked) {
 async function strongDeleteOne(id, name, phone) {
   const cleanPhone = String(phone || "").replace(/\D/g, "").slice(-10);
 
+  // 0. "Hataya hua" list me daalo (data ke saath) — Restore dabane tak kahin se wapas nahi aayega
+  let __m = null;
+  LS_KEYS.forEach(key => { try { if (__m) return; let d = JSON.parse(localStorage.getItem(key) || "[]"); if (!Array.isArray(d)) d = d.members || [];
+    __m = d.find(x => x && ((id && String(x.id) === String(id)) || (cleanPhone && String(x.phone || "").replace(/\D/g, "").slice(-10) === cleanPhone))) || null; } catch (e) {} });
+  try { await BFC.removeEverywhere(__m || { id: id, name: name, phone: cleanPhone }); } catch (e) { console.warn(e); }
+
   // 1. LocalStorage se saaf karo
   LS_KEYS.forEach(key => {
     try {
@@ -211,14 +219,14 @@ async function bulkDelete() {
   document.getElementById("bulkBtn").disabled = true;
 
   let success = 0;
-  for (const chk of checked) {
+  await Promise.all(checked.map(async chk => {
     try {
       await strongDeleteOne(chk.value, chk.dataset.name, chk.dataset.phone);
       success++;
     } catch (e) {
       console.error("Delete failed for:", chk.dataset.name, e);
     }
-  }
+  }));
 
   status.textContent = `✅ ${success} members permanently delete ho gaye`;
   document.getElementById("bulkBtn").disabled = false;
@@ -246,6 +254,8 @@ try {
   console.warn("Firebase init:", e);
 }
 
+window.onBFCRestored = function(){ try{ render(); }catch(e){} };
+BFC.mount("restoreBox");
 // Auth check + start
 (async function () {
   let ok = false;

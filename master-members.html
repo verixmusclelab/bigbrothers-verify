@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>5BFC — Master Members (Duplicate Safai)</title>
+<script src="bfc-removed.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <style>
@@ -60,7 +61,8 @@ input:focus{border-color:#ffcc00}
 
   <div class="box">
     <h3>1️⃣ अभी कहाँ-कहाँ कितने लोग हैं</h3>
-    <div id="srcList"></div>
+    <div id="restoreBox"></div>
+<div id="srcList"></div>
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
       <button class="btn btn-dark btn-sm" onclick="scanSources()">🔄 दोबारा Scan</button>
       <button class="btn btn-dark btn-sm" id="cloudBtn" onclick="loadCloud()">☁️ Cloud (Firebase) से लोड करें</button>
@@ -271,6 +273,7 @@ function rebuild(){
       if(!rec.name && rec.memberName) rec.name = rec.memberName;
       if(!nameOf(rec)) return;
       const ph = ph10(rec.phone);
+      if(window.BFC && BFC.isRemoved(rec)) return;
       if(EX_SET.has(String(rec.id)) || (ph && EX_SET.has(ph))) return;
       const key = (ph||"x") + "|" + nameOf(rec).toLowerCase().replace(/\s+/g," ");
       if(map.has(key)){ const e = map.get(key); if(!e.src.includes(k)) e.src.push(k); fillMissing(e.rec, rec); }
@@ -374,27 +377,13 @@ async function delEntryPermanent(uid){
   const id = String(e.rec.id||"");
   if(!confirm("🗑️ '"+name+"' को हमेशा के लिए हटाना है?\n\nये लोकल और Cloud दोनों से तुरंत मिट जाएगा और वापस नहीं आएगा।")) return;
   
-  // Remove from localStorage
-  KNOWN.forEach(k => {
-    try {
-      let arr = JSON.parse(localStorage.getItem(k)||"[]");
-      if(Array.isArray(arr)){
-        arr = arr.filter(x => {
-          if(id && String(x.id)===id) return false;
-          if(p && ph10(x.phone)===p && nameOf(x).toLowerCase()===name.toLowerCase()) return false;
-          return true;
-        });
-        localStorage.setItem(k, JSON.stringify(arr));
-      }
-    } catch(err){}
-  });
-
-  // Remove from Cloud
-  try {
-    if(!firebase.apps.length) firebase.initializeApp(FB_CFG);
-    const db = firebase.firestore();
-    if(id) await db.collection("members").doc(id).delete();
-  } catch(err){ console.error("Cloud delete:", err); }
+  // Hamesha ke liye hatao: har list + cloud se, aur "Restore" dabane tak kahin se wapas nahi aayega
+  const __b = $("cloudBtn") ? $("cloudBtn").textContent : "";
+  if($("cloudBtn")) $("cloudBtn").textContent = "⏳ हटा रहे हैं...";
+  try { if(!firebase.apps.length) firebase.initializeApp(FB_CFG); } catch(err){}
+  try { await BFC.removeEverywhere(e.rec); } catch(err){ console.error(err); }
+  if($("cloudBtn")) $("cloudBtn").textContent = __b;
+  if(window.BFC && BFC.mount) BFC.mount("restoreBox");
 
   ENTRIES = ENTRIES.filter(x=>x.uid!==uid);
   render();
@@ -505,6 +494,9 @@ async function saveAll(){
 }
 
 scanSources();
+window.onBFCRestored = function(){ if(CLOUD) loadCloud(); else scanSources(); };
+try{ if(!firebase.apps.length) firebase.initializeApp(FB_CFG); }catch(e){}
+BFC.mount("restoreBox");
 </script>
 </body>
 </html>
