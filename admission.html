@@ -8,6 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+<script src="bfc-removed.js"></script>
 <script src="auth-gate.js" data-mode="ondemand"></script>
 <script src="tg-notify.js"></script>
 <script>
@@ -100,13 +101,14 @@ window.__csv=function(v){var s=String(v==null?"":v).replace(/"/g,'""');return /^
     </div>
 
     <div style="margin-bottom:10px;">
-      <label style="display:block; font-size:11px; color:#aaa; margin-bottom:4px;">
-        📅 प्रवेश तिथि (Joining Date) *
+      <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:#aaa; margin-bottom:4px;">
+        <span>📅 प्रवेश तिथि (Joining Date) * <span style="color:#ffcc00">— लॉक है</span></span>
+        <button type="button" id="admDateLockBtn" onclick="toggleJoinLock()" style="background:#222;border:1px solid #ffcc00;color:#ffcc00;border-radius:6px;padding:4px 9px;font-size:11px;font-weight:bold;cursor:pointer;">🔒 Unlock (Admin)</button>
       </label>
       <input 
         type="date" 
-        id="admDateInput" 
-        style="width:100%; background:#181818; border:1.5px solid #ffcc00; color:#00ff66; padding:9px; border-radius:8px; font-size:13px; font-weight:bold; box-sizing:border-box;"
+        id="admDateInput" disabled
+        style="width:100%;opacity:.85; background:#181818; border:1.5px solid #ffcc00; color:#00ff66; padding:9px; border-radius:8px; font-size:13px; font-weight:bold; box-sizing:border-box;"
       >
     </div>
 
@@ -638,6 +640,29 @@ const DEFAULT_MASTER_ROSTER = [
   { id: 45, name: "अरमान (Armaan)", father: "-", phone: "9000000002", emergency: "", address: "", joinDate: "2026-10-15", type: "job", status: "Pending", payMode: "Cash", amount: 500, lastPaid: "2026-09-15", idSubmitted: false }
 ];
 
+window.__joinUnlocked = false;
+function lockJoin() {
+  window.__joinUnlocked = false;
+  var d = document.getElementById("admDateInput"), b = document.getElementById("admDateLockBtn");
+  if (d) d.disabled = true;
+  if (b) { b.textContent = "🔒 Unlock (Admin)"; b.style.background = "#222"; b.style.color = "#ffcc00"; }
+}
+async function toggleJoinLock() {
+  if (!window.__joinUnlocked) {
+    var ok = false;
+    try { ok = window.bfcLogin ? await window.bfcLogin() : false; } catch (e) {}
+    if (!ok) { alert("🔒 प्रवेश तिथि सिर्फ़ Admin बदल सकता है — Admin login ज़रूरी है।"); return; }
+    window.__joinUnlocked = true;
+    var d = document.getElementById("admDateInput"), b = document.getElementById("admDateLockBtn");
+    if (d) d.disabled = false;
+    if (b) { b.textContent = "🔓 वापस Lock करें"; b.style.background = "#00ff66"; b.style.color = "#000"; }
+  } else { lockJoin(); }
+}
+function joinOfRecord(m) {
+  if (!m) return "";
+  var c = m.joinDate || m.admissionDate || m.date || (m.submittedAtIso ? String(m.submittedAtIso).slice(0, 10) : "") || m.lastPaid || "";
+  return /^\d{4}-\d{2}-\d{2}/.test(String(c)) ? String(c).slice(0, 10) : "";
+}
 window.addEventListener("DOMContentLoaded", () => {
   const dateField = document.getElementById("admDateInput");
   if (dateField && !dateField.value) {
@@ -826,7 +851,8 @@ function autofillMemberForm(m) {
     if (m.slot && document.getElementById("admSlotSelect")) {
       try { document.getElementById("admSlotSelect").value = m.slot; } catch(e) {}
     }
-    if (m.joinDate && document.getElementById("admDateInput")) document.getElementById("admDateInput").value = m.joinDate;
+    if (joinOfRecord(m) && document.getElementById("admDateInput")) document.getElementById("admDateInput").value = joinOfRecord(m);
+    lockJoin();
     if (typeof showPrev === "function") {
       showPrev("photoPreview", m.memberPhoto || "");
       showPrev("signPreview", m.memberSign || "");
@@ -1191,7 +1217,16 @@ function submitAdmissionForm() {
     const ph = (document.getElementById("admPhone").value || "").trim();
     if (!nm) { alert("कृपया पूरा नाम भरें"); goToStep(2); return; }
     if (ph.length < 10) { alert("कृपया 10 अंकों का मोबाइल नंबर भरें"); goToStep(2); return; }
-    const joinD = document.getElementById("admDateInput").value;
+    let joinD = document.getElementById("admDateInput").value;
+    try {
+      const __eid = document.getElementById("editMemberId").value;
+      if (__eid && !window.__joinUnlocked) {
+        let __recs = []; try { __recs = JSON.parse(localStorage.getItem("5BFC_MEMBERS") || "[]"); } catch (e) {}
+        let __old = (__recs.find(r => String(r.id) === String(__eid)) || (window.__admRecordsCache || []).find(r => String(r.id) === String(__eid)));
+        const __oj = joinOfRecord(__old);
+        if (__oj) joinD = __oj;
+      }
+    } catch (e) {}
     if (!joinD) { alert("कृपया प्रवेश तिथि चुनें"); goToStep(1); return; }
     if (!document.getElementById("medicalTermsCheck") || !document.getElementById("medicalTermsCheck").checked) {
       alert("स्वास्थ्य घोषणा चेकबॉक्स पर टिक करें!"); goToStep(4); return;
@@ -1226,6 +1261,7 @@ function submitAdmissionForm() {
     const durVal = document.getElementById("admDurationSelect").value || "1M|500|30";
     const totalDays = durVal.includes("|") ? (parseInt(durVal.split("|")[2], 10) || 30) : 30;
     const joinDateStr = joinD;
+    setTimeout(lockJoin, 0);
     const expObj = new Date(joinDateStr);
     expObj.setDate(expObj.getDate() + totalDays);
 
@@ -1806,7 +1842,8 @@ function editMemberRecord(id, preloaded) {
     if (m.category && ["student","cardio","general","trial"].indexOf(String(m.category).toLowerCase())>=0) catVal = String(m.category).toLowerCase();
     if (catSel) { catSel.value = catVal; if (typeof updatePlanDurations==="function") updatePlanDurations(); }
     if (m.slot && document.getElementById("admSlotSelect")) document.getElementById("admSlotSelect").value = m.slot;
-    if (m.joinDate && document.getElementById("admDateInput")) document.getElementById("admDateInput").value = m.joinDate;
+    if (joinOfRecord(m) && document.getElementById("admDateInput")) document.getElementById("admDateInput").value = joinOfRecord(m);
+    lockJoin();
     if (typeof calculateAdmissionFee==="function") calculateAdmissionFee();
   } catch(e) { console.log(e); }
 
@@ -2100,7 +2137,23 @@ function downloadAdmissionCardNow(customMember = null, lang = 'hi') {
 
       <div class="no-print">
         <button class="btn-print" onclick="window.print()">🖨️ प्रिंट निकालें / PDF सेव करें</button>
+        <button class="btn-print" id="imgBtn" style="background:#0a7d3b" onclick="saveAsImage()">🖼️ इमेज (PNG) सेव करें</button>
       </div>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script>
+      <script>
+        function saveAsImage() {
+          var b = document.getElementById("imgBtn"); b.textContent = "⏳ इमेज बन रही है..."; b.disabled = true;
+          if (!window.html2canvas) { alert("इमेज टूल लोड नहीं हुआ — इंटरनेट चेक करें"); b.textContent = "🖼️ इमेज (PNG) सेव करें"; b.disabled = false; return; }
+          html2canvas(document.querySelector(".page"), { scale: 2.5, useCORS: true, allowTaint: false, backgroundColor: "#ffffff" }).then(function (c) {
+            c.toBlob(function (blob) {
+              var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+              a.download = "5BFC_Admission_${__esc(String(m.name || 'member')).replace(/[^A-Za-z0-9_\u0900-\u097F-]+/g, '_')}.png";
+              document.body.appendChild(a); a.click(); a.remove();
+              b.textContent = "✅ इमेज सेव हो गई"; b.disabled = false;
+            }, "image/png");
+          }).catch(function (e) { alert("इमेज नहीं बनी: " + e); b.textContent = "🖼️ इमेज (PNG) सेव करें"; b.disabled = false; });
+        }
+      <\/script>
     </body>
     </html>
   `);
