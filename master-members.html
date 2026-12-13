@@ -190,6 +190,9 @@ function sameFather(a,b){
   return sameName({name:fa},{name:fb});
 }
 
+const PREF_KEY = "5BFC_SRC_PREF";
+function prefGet(){ try{ return JSON.parse(localStorage.getItem(PREF_KEY)||"{}")||{}; }catch(e){ return {}; } }
+function prefSet(k,v){ const p = prefGet(); p[k] = v; try{ localStorage.setItem(PREF_KEY, JSON.stringify(p)); }catch(e){} }
 function scanSources(){
   SOURCES = {};
   for(let i=0;i<localStorage.length;i++){
@@ -204,6 +207,8 @@ function scanSources(){
   }
   KNOWN.forEach(k=>{ if(!SOURCES[k]) SOURCES[k] = {arr:[], checked:true}; });
   if(CLOUD) SOURCES["☁ cloud:members"] = {arr:CLOUD, checked:true, cloud:true};
+  const __pf = prefGet();
+  Object.keys(SOURCES).forEach(k => { if(Object.prototype.hasOwnProperty.call(__pf,k)) SOURCES[k].checked = !!__pf[k]; });
   renderSources(); rebuild();
 }
 function renderSources(){
@@ -212,7 +217,7 @@ function renderSources(){
       <div style="flex:1"><b>${esc(k)}</b>${KNOWN.includes(k)||s.cloud?"":' <span class="muted">(अन्य लिस्ट)</span>'}</div>
       <b style="font-size:15px">${s.arr.length}</b> <span class="muted">लोग</span></div>`).join("") || '<p class="muted">कोई लिस्ट नहीं मिली</p>';
 }
-function toggleSrc(k,v){ SOURCES[k].checked = v; rebuild(); }
+function toggleSrc(k,v){ SOURCES[k].checked = v; prefSet(k,v); rebuild(); }
 
 async function loadCloud(){
   try{
@@ -243,7 +248,7 @@ async function loadCloud(){
     });
     CLOUD_IDS = CLOUD.map(c=>String(c.id));
     $("cloudBtn").textContent = "☁️ Cloud Loaded ("+CLOUD.length+")";
-    $("chkCloud").disabled = false; $("chkCloud").checked = true;
+    $("chkCloud").disabled = false;
     scanSources();
   }catch(e){ alert("Cloud error: "+e.message); $("cloudBtn").textContent = "☁️ Cloud (Firebase)"; }
 }
