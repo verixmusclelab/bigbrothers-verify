@@ -13,7 +13,7 @@
   function jget(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function rmGet() { return jget(RM_KEY, {}); }
   function rmSet(o) { try { rawSet.call(localStorage, RM_KEY, JSON.stringify(o)); } catch (e) {} }
-  function keyOf(m) { var p = p10(m.phone || m.mobile); return p.length === 10 ? p : ("id:" + String(m.id || "")); }
+  function keyOf(m) { var p = p10(m.phone || m.mobile); if (p.length === 10) return p; if (m.id != null && m.id !== "") return "id:" + String(m.id); return "name:" + String(m.name || "").trim().toLowerCase(); }
   function isRemoved(m, rm) {
     rm = rm || rmGet(); var t = rm[keyOf(m)]; if (!t) return false;
     var last = String(m.lastPaid || m.joinDate || m.date || "").slice(0, 10);
@@ -55,6 +55,7 @@
   // Member hatao: pehle phone par tabbstone (turant), phir cloud (parallel, jaldi)
   async function removeEverywhere(m) {
     var k = keyOf(m), ph = p10(m.phone || m.mobile);
+    if (k === "name:" || k === "id:") return false;
     var rec = { name: m.name || "", phone: ph, id: String(m.id || ""), on: today(), at: Date.now() };
     saveData(m, rec);
     var rm = rmGet(); rm[k] = rec; rmSet(rm); purgeLocal();
