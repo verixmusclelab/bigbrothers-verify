@@ -212,6 +212,7 @@ th{color:#ffcc00;}
         <span id="lockText">🔒 प्लान, फीस और जॉइनिंग सुरक्षित हैं</span>
         <button type="button" id="btnAdminUnlock" onclick="toggleAdminUnlock()">🔓 Admin Unlock</button>
       </div>
+      <button type="button" onclick="openFeeHistory()" style="width:100%;margin:0 0 10px;background:#101a2a;border:1.5px solid #00bfff;color:#00d4ff;border-radius:10px;padding:11px;font-weight:800;font-size:14px;cursor:pointer">📅 महीना-वार फीस रिकॉर्ड देखें (Paid / बकाया)</button>
       <div class="row">
         <div class="field-group">
           <label>सदस्य का नाम <span>*</span></label>
@@ -1211,6 +1212,8 @@ function cycleIndex(joinDate, payDate) {
 function currentNextDue(m, joinDate) {
   const jd = joinDate || (m && m.joinDate) || "";
   if (!jd) return "";
+  // फीस हर महीने advance: जिसने अभी तक कभी फीस नहीं भरी, उसकी पहली फीस जॉइनिंग के दिन ही देय है
+  if (m && !m.lastPaid) return jd;
   // संग्रहित nextDue मान्य हो तो जॉइनिंग-दिन पर align करके लौटाओ
   if (m && m.nextDue && /^\d{4}-\d{2}-\d{2}$/.test(String(m.nextDue))) {
     const aligned = alignToJoinDay(jd, m.nextDue);
@@ -1254,10 +1257,10 @@ function computeNextDue(m, joinDate, payDate, months, advance) {
     return prev;
   }
 
-  // due तारीख पर या बाद में भुगतान → अगला चक्र
-  // join दिन से: जिस चक्र में payment पड़ी, उसके बाद +months
-  const k = cycleIndex(jd, payDate);
-  return addMonths(jd, k + months);
+  // due तारीख पर या बाद में भुगतान → जिस महीने की फीस दी (पिछली देय तारीख) उससे +months।
+  // देर से भरने पर बीच के बकाया महीने माफ़ नहीं होते — वे बकाया ही रहते हैं।
+  const base = prev || jd;
+  return addMonths(jd, cycleIndex(jd, base) + months);
 }
 
 function getLateDaysDetails() {
@@ -1403,6 +1406,57 @@ function confirmOnlinePayment() {
   }
   document.getElementById("upiPayModal").style.display = "none";
   finalizeReceiptAndUnlock("Online UPI (Ref: " + ref + ")", "Online", true);
+}
+
+// ================= 📅 महीना-वार फीस रिकॉर्ड =================
+function __monthsFromAmount(type, amt) {
+  var t = type === "student" ? { 300: 1, 900: 3, 1500: 6 } : (type === "jobseeker" ? { 400: 1, 1000: 3 } : { 500: 1, 1200: 3, 2200: 6 });
+  var best = 1, bd = 1e9; Object.keys(t).forEach(function (k) { var d = Math.abs(Number(k) - amt); if (d < bd) { bd = d; best = t[k]; } });
+  return bd <= 250 ? best : 1;
+}
+function openFeeHistory() {
+  var m = (typeof selectedMember !== "undefined") ? selectedMember : null;
+  if (!m) { alert("पहले ऊपर से सदस्य चुनें (नाम या मोबाइल से खोजें)।"); return; }
+  var jd = m.joinDate || ""; if (!jd) { alert("इस सदस्य की जॉइनिंग तारीख नहीं मिली।"); return; }
+  var today = todayStr();
+  var N = currentNextDue(m, jd);
+  var key = memberKey(m);
+  var pays = getPayments().filter(function (p) { return p.memberKey === key; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+  var due = [], i = 0;
+  while (i < 600 && (addMonths(jd, i) <= today || i === 0)) { due.push(addMonths(jd, i)); i++; }
+  due.push(addMonths(jd, i));
+  var cyc = due.map(function (d) { return { due: d, paid: d < N, pay: null }; });
+  var ci = 0;
+  pays.forEach(function (p) {
+    var mo = __monthsFromAmount(m.type, Number(p.amount) || 0);
+    for (var q = 0; q < mo && ci < cyc.length; q++, ci++) { if (cyc[ci].paid) cyc[ci].pay = p; }
+  });
+  var paidCnt = cyc.filter(function (c) { return c.paid; }).length;
+  var bak = cyc.filter(function (c) { return !c.paid && c.due <= today; }).length;
+  var dmy = formatDateDMY;
+  var rows = cyc.slice().reverse().map(function (c) {
+    var isFuture = c.due > today, tag, col, info = "";
+    if (c.paid) { tag = "✅ जमा"; col = "#00ff88";
+      info = c.pay ? ("भुगतान: " + dmy(c.pay.date) + " · ₹" + c.pay.amount + (c.pay.date > c.due ? (" · " + Math.round((new Date(c.pay.date) - new Date(c.due)) / 864e5) + " दिन लेट") : " · समय पर")) : "पुराना रिकॉर्ड (तारीख उपलब्ध नहीं)";
+    } else if (isFuture) { tag = "⏳ आगे"; col = "#aaa"; info = "देय: " + dmy(c.due); }
+    else { var ld = Math.round((new Date(today) - new Date(c.due)) / 864e5); tag = "❌ बकाया"; col = "#ff5555"; info = ld > 0 ? (ld + " दिन से बकाया") : "आज देय"; }
+    return '<div style="border:1.5px solid ' + col + ';border-radius:10px;padding:9px 10px;margin:7px 0;background:#111"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#fff">' + dmy(c.due) + ' → ' + dmy(addMonths(c.due, 1)) + '</b><b style="color:' + col + '">' + tag + '</b></div><div style="font-size:12px;color:#bbb;margin-top:3px">' + info + '</div></div>';
+  }).join("");
+  var box = document.getElementById("feeHistoryModal");
+  if (!box) { box = document.createElement("div"); box.id = "feeHistoryModal"; box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:99998;overflow:auto;padding:14px"; document.body.appendChild(box); }
+  box.innerHTML = '<div style="max-width:520px;margin:0 auto;background:#0b0b0b;border:2px solid #00bfff;border-radius:14px;padding:14px;color:#fff">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px;color:#00d4ff">📅 ' + String(m.name || "").replace(/</g, "&lt;") + ' — फीस रिकॉर्ड</b><button onclick="closeFeeHistory()" style="background:#333;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-weight:800">✖</button></div>' +
+    '<div style="font-size:12px;color:#aaa;margin:4px 0 8px">जॉइनिंग: ' + dmy(jd) + ' · जमा महीने: <b style="color:#0f8">' + paidCnt + '</b> · बकाया महीने: <b style="color:#f66">' + bak + '</b></div>' +
+    (bak ? '<button onclick="closeFeeHistory();payOldMonth()" style="width:100%;background:#00c46a;color:#000;border:0;border-radius:10px;padding:12px;font-weight:900;font-size:15px">💰 सबसे पुराना बकाया महीना जमा करें</button>' : '') +
+    rows + '<div style="font-size:11px;color:#777;margin-top:8px">फीस हमेशा सबसे पुराने बकाया महीने से जमा होती है। ऊपर वाला बटन उसी का फॉर्म खोलता है।</div></div>';
+  box.style.display = "block";
+}
+function closeFeeHistory() { var b = document.getElementById("feeHistoryModal"); if (b) b.style.display = "none"; }
+function payOldMonth() {
+  var f = document.getElementById("formGymFee"); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "start" });
+  var d = document.getElementById("mFeePaidDate"); if (d && !d.value) d.value = todayStr();
+  try { checkLateStatus(); } catch (e) {}
+  var a = document.getElementById("mFeePaidAmount"); if (a) setTimeout(function () { a.focus(); }, 400);
 }
 
 function formatDateDMY(dStr) {
